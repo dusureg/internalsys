@@ -1,8 +1,9 @@
 /**
  * <admin>/js/export/dom-image.js  -  draw a part of the page (a report sheet) as a PNG picture
  * No library: the element is copied into an SVG picture (foreignObject) together with the page's style rules and the colours/fonts variables of the moment, the browser draws that
- * picture onto a canvas, and the canvas is saved as PNG. Nothing leaves the device. The picture uses the device's own fonts for the text (a picture cannot load web fonts),
- * so it can look a little different from the PDF, which is printed by the browser with the real fonts.
+ * picture onto a canvas, and the canvas is saved as PNG. Nothing leaves the device. A picture cannot load web fonts by itself, so (4.10) the font files the paper uses are read once
+ * (js/export/image-fonts.js, on demand) and written into the picture; the text then has the same fonts as the screen and the PDF. Where a font cannot be read the picture uses the
+ * device's own font and a message says which one.
  * Loaded by: admin page
  */
 'use strict';
@@ -28,10 +29,19 @@ function imgInkEnd(ctx, cw, ch) {
   }
   return ch;
 }
+// the fonts of the element as @font-face text (empty when they cannot be read: the picture then uses the device's fonts)
+async function imgFonts(node) {
+  try { await lazyLoad('imgfonts'); return await imgFontsFor(node); } catch (_) { return { css: '', embedded: [], missing: [] }; }
+}
+const imgFontNoted = new Set();                                  // a font that is missing is announced once, not for every label of a hundred
+function imgFontNote(missing) {
+  const key = missing.join('|'); if (!missing.length || imgFontNoted.has(key)) return;
+  imgFontNoted.add(key); toast(t('img.fontsMissing', { f: missing.join(', ') }), 'bad');
+}
 async function domToPng(node, opts) {
   const o = Object.assign({ width: Math.round(node.getBoundingClientRect().width), scale: 2, margin: 16, background: '#ffffff', exact: false }, opts), width = Math.max(200, Math.round(o.width));
-  const css = imgPageCss(), root = getComputedStyle(document.documentElement);
-  // measure the element at that width in the page itself (with the real fonts); the picture gets some spare room because it is drawn with the device's fonts
+  const css = imgPageCss(), root = getComputedStyle(document.documentElement), fonts = await imgFonts(node);
+  // measure the element at that width in the page itself (with the real fonts); the picture gets some spare room in case a font could not be written into it
   const probe = h('div', { style: 'position:fixed;left:-100000px;top:0;visibility:hidden;width:' + width + 'px' }), c1 = node.cloneNode(true);
   c1.style.width = width + 'px'; c1.style.maxWidth = 'none'; probe.append(c1); document.body.append(probe);
   const measured = Math.ceil(probe.scrollHeight || probe.getBoundingClientRect().height); probe.remove();
@@ -41,11 +51,17 @@ async function domToPng(node, opts) {
   wrap.setAttribute('dir', document.documentElement.getAttribute('dir') || 'ltr'); wrap.setAttribute('lang', document.documentElement.getAttribute('lang') || 'en');
   wrap.style.width = width + 'px'; wrap.style.background = o.background;
   for (const n of new Set(css.match(/--[\w-]+/g) || [])) { const v = root.getPropertyValue(n).trim(); if (v) wrap.style.setProperty(n, v); }       // the colours, fonts and sizes of this moment
-  const style = document.createElement('style'); style.textContent = css; wrap.append(style, clone);
+  const style = document.createElement('style'); style.textContent = fonts.css + '\n' + css; wrap.append(style, clone);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '"><foreignObject x="0" y="0" width="' + width + '" height="' + height + '">' + new XMLSerializer().serializeToString(wrap) + '</foreignObject></svg>';
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);          // a data address, not a blob: address (the browser then lets the page read back what it drew)
   const img = new Image();
   await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error(t('img.fail'))); img.src = url; });
+  imgFontNote(fonts.missing);
+  if (fonts.css) {                                                 // the fonts inside the picture are decoded a moment after it has loaded: draw once to a scratch canvas (the known WebKit/Safari remedy), wait a moment
+    try { await img.decode(); } catch (_) { /* drawn anyway */ }
+    try { const w = document.createElement('canvas'); w.width = w.height = 8; w.getContext('2d').drawImage(img, 0, 0, 8, 8); } catch (_) { /* drawn anyway */ }
+    await new Promise((r) => setTimeout(r, 40));
+  }
   const scale = Math.max(0.5, Math.min(o.scale, IMG_MAX_SIDE / height, IMG_MAX_SIDE / width)), cw = Math.round(width * scale), ch = Math.round(height * scale);
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const ctx = cv.getContext('2d');
   ctx.fillStyle = o.background; ctx.fillRect(0, 0, cw, ch); ctx.drawImage(img, 0, 0, cw, ch);

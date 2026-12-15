@@ -1,4 +1,4 @@
-# Quality report: speed and ease of use (v4.8)
+# Quality report: speed and ease of use (v4.10)
 
 What was measured, what was found, what was changed and what is still open. Everything here can be repeated: the audit is a test suite (`tests/e2e/s20_audit.py`) that runs with the others and fails when a rule is broken again.
 
@@ -15,15 +15,19 @@ The audit runs in a real Chromium against the project files, with GitHub, the CD
 | | Client site | Admin site (lock screen) |
 |---|---|---|
 | Files on first visit (own files) | 23 | 91 (budget 96) |
-| Size, raw / gzip | 147 KB / 55 KB | 1,098 KB / 361 KB (budget 365 KB gzip) |
+| Size, raw / gzip | 185 KB / 68 KB | 1,113 KB / 367 KB (budget 372 KB gzip) |
 | Other hosts | CryptoJS CDN, Google Fonts, `raw.githubusercontent.com` | CryptoJS CDN, Google Fonts |
-| First paint (CPU 4x slower) | 0.39 s | 0.38 s |
-| Usable (search box / password box ready) | 0.61 s | 0.82 s |
+| First paint (CPU 4x slower) | 0.27 s | 0.32 s |
+| Usable (search box / password box ready) | 0.59 s | 0.70 s |
 | Layout shift while loading | 0 | 0 |
-| Main-thread blocking time | 39 ms | 93 ms |
-| First visit on slow 4G (model) | about 2.2 s | about 3.8 s (3.6 s in 4.6, 3.1 s in 4.4) |
+| Main-thread blocking time | 92 ms | 25 ms |
+| First visit on slow 4G (model) | about 2.3 s | about 3.8 s (3.6 s in 4.6, 3.1 s in 4.4) |
 
-The 4.8 column is one full run of `s20_audit.py`; the older versions were measured the same way over several runs. Timings move by about a third between runs on a shared machine (another run of 4.7 gave 0.32 s / 0.59 s on the client site and 0.40 s / 0.82 s on the admin site), so read file counts and sizes as the firm figures and the times as a range.
+The 4.10 column is one full run of `s20_audit.py`; the older versions were measured the same way over several runs. Timings move by about a third between runs on a shared machine (another run of 4.7 gave 0.32 s / 0.59 s on the client site and 0.40 s / 0.82 s on the admin site), so read file counts and sizes as the firm figures and the times as a range.
+
+**4.10 added 14 files and about 40 KB gzip of new code that is read on demand (Versions, service papers, invoices, pictures from the internet), and the first visit of the admin site went from 92 to 91 files and stayed at 367 KB gzip**, because all of it is read on demand (`js/lazy.js` parts `invoices`, `service`, `versions`, `online`, `imgfonts`, `import`, `costfeed`); the Import screen, which 4.9 read on the first visit, moved to on demand too. A check of `s20_audit.py` fails if the first visit reads any of the Labels, Import, Versions, service, invoice, picture-search, picture-font or cost-list code. The client site grew from 65 to 68 KB gzip (the loading-screen switches and the colour rules), still inside its 25-file and 120 KB budgets. The numbers of timings are from one run on a shared machine and move by about a third between runs (blocking time was 120 ms in the 4.9 run and 25 ms here; do not read that as a gain). **Headroom is almost gone again (5 KB of 372 KB gzip)**: the platform upgrade of 4.11 is meant to bring it down (a bundler removes unused code and splits the screens), and until then a new screen must be loaded on demand.
+
+**4.9 grew the first visit of the admin site by one file (91 to 92) and about 6 KB gzip (361 to 367 KB), and the client site by about 10 KB gzip (55 to 65 KB; its 25-file budget and 120 KB gzip budget still hold)**: the look system (16 themes, two colours per mode, document colours) has to be known before the first screen is painted, so its core is in the first visit; the theme gallery, the icon library and the editors are read only when Settings is opened. The blocking time of the admin lock screen rose from 93 to 120 ms (the spread between runs on a shared machine is about a third either way, so this may be partly noise; the cause was not isolated). The size budget was raised from 365 to 372 KB gzip on purpose; it is now almost used, so **4.10 must either load its new code on demand or raise the budget again**.
 
 **4.8 grew the first visit of the admin site by one file (90 to 91) and about 2 KB gzip (359 to 361 KB)**: the small loader `js/lazy.js` and the new menu group. The Labels screen itself (7 files: three scripts, the screen, a style file and two dictionaries; **71 KB raw, 25 KB gzip**) is read **the first time the screen is opened**, not on the first visit, and `s20_audit` fails if one of its files shows up in the first visit. This is the first large screen moved out of the first visit; the loader is how the other large screens can follow (planned for 5.6 / 5.7). The paint and blocking times of this run are within the spread between runs on a shared machine (a third either way).
 

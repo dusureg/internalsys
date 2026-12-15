@@ -23,6 +23,11 @@ with sync_playwright() as p:
             importlib.import_module(m).run(S)
     except Exception:
         traceback.print_exc()
+        try:                                                                  # what the admin page showed when a suite stopped: the address and the first words (helps with a rare timing failure)
+            pg = getattr(S, 'admin', None)
+            if pg: print('PAGE AT FAILURE:', pg.evaluate("() => location.hash + ' | ' + document.body.innerText.slice(0, 300).replace(/\\s+/g, ' ')"), flush=True); pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.out', 'failure.png'))
+        except Exception as e:
+            print('no page state:', e, flush=True)
         r.check('test run completed without a harness error', False)
     # the 404s are expected probes (missing optional files); the single 403 is the failure injected on purpose by s99
     seen403 = []

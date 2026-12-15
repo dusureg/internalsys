@@ -48,7 +48,7 @@ const icon = (name) => { const s = h('span', { class: 'ico', 'aria-hidden': 'tru
 const hydrate = (root) => root.querySelectorAll('[data-icon]').forEach((n) => n.prepend(icon(n.dataset.icon)));
 const applyStatic = () => document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = t(n.dataset.i18n); });
 const encBadge = (label) => h('span', { class: 'badge enc' }, icon('lock'), label || t('badge.enc'));
-const mount = (...nodes) => $('#app').replaceChildren(...nodes.filter(Boolean));     // a null child would otherwise print the word "null"
+const mount = (...nodes) => { $('#app').replaceChildren(...nodes.filter(Boolean)); if (window.__dsp && window.__dsp.splashDone) window.__dsp.splashDone(); };     // a null child would otherwise print the word "null"; the first screen takes the logo screen away
 
 function toast(text, kind) {
   const el = h('div', { class: 'toast ' + (kind || '') }, text);
@@ -71,13 +71,22 @@ function copyBtn(textFn, cls) {
   b.onclick = async () => flash(b, (await copyText(textFn())) ? t('act.copied') : t('act.copyFail'));
   return b;
 }
+// Grey placeholder shapes shown while a screen loads (kind: page | cards | table | result). Settings > Loading screen can switch them off: html[data-fx-skel=off] hides them.
+function skelNode(kind) {
+  const sk = (c) => h('i', { class: 'sk ' + c }), many = (n, c) => Array.from({ length: n }, () => sk(c));
+  const body = kind === 'result' ? [sk('h'), sk('r'), sk('r')] : kind === 'table' ? [sk('bar'), ...many(7, 'r')]
+    : kind === 'cards' ? [h('div', { class: 'skgrid' }, many(3, 't')), h('div', { class: 'skgrid' }, many(2, 'c'))] : [sk('h'), h('div', { class: 'skgrid' }, many(3, 't')), sk('bar'), ...many(4, 'r')];
+  return h('div', { class: 'skel' + (kind === 'result' ? ' skel-res' : ''), 'aria-hidden': 'true' }, body);
+}
 function notice(title, text, kind, opts) {
   const o = opts || {};
-  return h('section', { class: 'card state' },
+  const card = h('section', { class: 'card state', 'aria-busy': o.spinner ? 'true' : null },
     o.spinner ? h('div', { class: 'spin', role: 'progressbar', 'aria-label': t('act.loading') }) : null,
     kind === 'bad' ? h('span', { class: 'badge late' }, icon('alert'), title) : h('h1', {}, title),
     h('p', { class: 'muted' }, text),
-    o.actions && o.actions.length ? h('div', { class: 'actions' }, o.actions) : null);
+    o.actions && o.actions.length ? h('div', { class: 'actions' }, o.actions) : null,
+    o.details ? h('details', { class: 'conn', id: 'connDetails' }, h('summary', { class: 'small' }, t('cl.connDetails')), h('pre', { class: 'mono small' }, o.details)) : null);       // what every route answered (a report of the connection, no repository detail)
+  return o.spinner && o.skel !== false ? h('div', { class: 'loadwrap' }, card, skelNode(o.skel || 'page')) : card;           // a loading notice also draws the shape of the screen that is coming
 }
 function fld(labelKey, el, hintKey) { return h('label', {}, t(labelKey), el, hintKey ? h('span', { class: 'hint' }, t(hintKey)) : null); }
 

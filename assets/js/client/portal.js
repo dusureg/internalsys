@@ -14,33 +14,36 @@ async function renderClient(id, token) {
   if (!ID_RE.test(id)) return showC(() => [notice(t('cl.badLinkTitle'), t('cl.badLinkText'), 'bad', { actions: [homeBtn()] })]);
   const where = pagesRepo();
   if (!where) return showC(() => notice(t('cl.noRepoTitle'), t('cl.noRepoText'), 'bad'));
-  if (pending && pending.id === id) { const p = pending; pending = null; return openPortal(p.rec, p.secret, p.cipher, where); }
+  if (pending && pending.id === id) { const p = pending; pending = null; return openPortal(p.rec, p.secret, p.cipher, where, p.saved); }
 
   showC(() => notice(t('act.loading'), t('cl.loadingText'), 'info', { spinner: true }));
   let cipher;
   try { cipher = await fetchPayload(where, id); } catch (e) {
     if (!alive()) return;
-    return showC(() => notice(t('cl.loadFail'), e.message, 'bad', { actions: [h('button', { class: 'btn primary', type: 'button', onclick: () => route() }, t('act.retry')), h('a', { class: 'btn', href: '#' }, t('cl.searchAgain'))] }));
+    if (e.access) return showC(() => h('div', { class: 'stack' }, h('section', { class: 'card' }, accessCard(e.access, contactButtons('small'))), h('p', { class: 'center' }, h('a', { href: '#' }, t('cl.searchAgain')))));
+    return showC(() => notice(t('cl.loadFail'), e.message, 'bad', { details: e.details, actions: [h('button', { class: 'btn primary', type: 'button', id: 'btnRetryLoad', onclick: () => route() }, t('act.retry')), h('a', { class: 'btn', href: '#' }, t('cl.searchAgain'))] }));
   }
   if (!alive()) return;
-  if (brandP) await brandP;
-  const st = { fails: 0, err: false, busy: false };
+  if (brandP) await Promise.race([brandP, sleep(2500)]);                                  // the company profile is a nicety: a slow one must never keep the key box away
+  const st = { fails: 0, err: false, busy: false }, savedAt = payloadSaved(id);
   const submit = async (key) => {
     const rec = await decryptRecord(cipher, key, id);
     if (!alive()) return true;
     if (!rec) return false;
-    openPortal(rec, normSecret(key), cipher, where); return true;
+    openPortal(rec, normSecret(key), cipher, where, savedAt); return true;
   };
   showC(() => h('div', { class: 'stack' }, h('section', { class: 'card gate-client' },
     h('div', { class: 'gate-icon' }, icon('lock')), h('p', { class: 'eyebrow' }, t('cl.passTitle')), h('h1', {}, t('cl.passHead')),
     h('p', { class: 'muted' }, t('cl.passText2')), h('span', { class: 'chip mono' }, id),
+    savedAt ? h('p', { class: 'muted small', id: 'clSavedNote' }, t('cl.savedCopy', { t: fmtDateTime(new Date(savedAt).toISOString()) })) : null,
     keyForm(st, submit, () => cstate && cstate.redraw && cstate.redraw())),
   h('p', { class: 'center' }, h('a', { href: '#' }, t('cl.searchAgain')))));
 }
 
-function openPortal(rec, secret, cipher, where) {
+function openPortal(rec, secret, cipher, where, saved) {
   if (!cstate) return;
-  Object.assign(cstate, { pub: upgradePublic(rec), secret, cipher, where, pi: 0, checked: new Date() });
+  Object.assign(cstate, { pub: upgradePublic(rec), secret, cipher, where, pi: 0, checked: new Date(), saved: saved || 0 });
+  if (!saved) saveClientCopy(cstate.id, cipher);                                           // the right key opened it: keep this copy for a weak connection (removed by Lock & close)
   CUR = cstate.pub.currency || 'EGP';
   const c = cstate;
   c.timer = setInterval(() => { if (document.visibilityState === 'visible') checkUpdate(false); }, 60000);
@@ -54,22 +57,30 @@ async function checkUpdate(manual) {
   if (!manual && document.querySelector('dialog[open], #rateBox textarea:focus')) return;
   c.checking = true;
   try {
-    const cipher = await fetchPayload(c.where, c.id);
+    const cipher = await fetchPayload(c.where, c.id, { once: !manual });                   // the background check does not repeat a failed round: the next one comes in a minute
     if (cstate !== c) return;
-    c.checked = new Date();
+    const saved = payloadSaved(c.id), wasSaved = c.saved;
+    if (!saved) c.checked = new Date();                                                       // a saved copy is not a check: the time shown stays the time of the last real one
+    c.saved = saved;
     if (cipher !== c.cipher) {
       const rec = await decryptRecord(cipher, c.secret, c.id);
       if (cstate !== c) return;
-      if (rec) {
-        const fresh = upgradePublic(rec), changed = fresh.updatedAt !== c.pub.updatedAt;
-        c.cipher = cipher; c.pub = fresh;
+      // the site's own copy can lag a minute behind a new publish: an older record never replaces a newer one that is already on the screen
+      const fresh = rec ? upgradePublic(rec) : null;
+      if (fresh && String(fresh.updatedAt || '') >= String(c.pub.updatedAt || '')) {
+        const changed = fresh.updatedAt !== c.pub.updatedAt;
+        c.cipher = cipher; c.pub = fresh; if (!saved) saveClientCopy(c.id, cipher);
         if (changed) toast(t('cl.changed'), 'ok');
         c.redraw(); return;
       }
     }
+    if (saved !== wasSaved) { c.redraw(); return; }
     const s = $('#liveStamp'); if (s) s.textContent = t('cl.checked', { t: fmtTime(c.checked) });
-    if (manual) toast(t('cl.upToDate'), 'ok');
-  } catch (e) { if (manual) toast(e.message, 'bad'); } finally { c.checking = false; }
+    if (manual) toast(saved ? t('cl.offlineNow') : t('cl.upToDate'), saved ? 'bad' : 'ok');
+  } catch (e) {
+    if (e.access) { c.stop && c.stop(); c.redraw = () => mount(h('div', { class: 'stack' }, h('section', { class: 'card' }, accessCard(e.access, contactButtons('small'))), h('p', { class: 'center' }, h('a', { href: '#' }, t('cl.searchAgain'))))); c.redraw(); return; }   // paused or stopped while the page was open
+    if (manual) toast(e.message, 'bad');
+  } finally { c.checking = false; }
 }
 const fmtTime = (d) => d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 
@@ -92,6 +103,7 @@ function clientNodes() {
   h('span', { class: 'chips' }, statusBadge(projState(p)), timeBadge(p.dueDate, projState(p) === 'completed'))))) : null;
   const contacts = contactButtons('small');
   return h('div', { class: 'stack' },
+    c.saved ? h('div', { class: 'stale-note', id: 'staleNote', role: 'status' }, icon('alert'), h('strong', {}, t('cl.staleTitle')), h('span', { class: 'small' }, t('cl.staleText', { t: fmtDateTime(new Date(c.saved).toISOString()) }))) : null,
     h('section', { class: 'card hero' },
       h('div', { class: 'hero-top' }, h('div', {}, h('p', { class: 'eyebrow' }, t('cl.yourProject')), h('h1', { dir: 'auto' }, t('cl.hello', { name: pub.name }))),
         h('div', { class: 'livebox' }, h('span', { class: 'live' }, h('i', { class: 'dot' }), t('cl.live')), h('span', { class: 'muted small', id: 'liveStamp' }, t('cl.checked', { t: fmtTime(c.checked) })),
@@ -101,7 +113,7 @@ function clientNodes() {
     ...(list.length ? projectNodes(list[c.pi], { cid: pub.id, secret: c.secret, where: c.where }) : [h('p', { class: 'card empty' }, t('cl.noProjects'))]),
     contacts.length || brand.address ? h('section', { class: 'card contact' }, h('div', {}, h('strong', {}, t('cl.help')), h('div', { class: 'muted small' }, brandName()), brand.address ? h('div', { class: 'muted small', id: 'clAddress', dir: 'auto' }, brand.address) : null), h('div', { class: 'actions' }, contacts, h('button', { class: 'btn small', type: 'button', id: 'btnSaveContact', title: t('cl.saveContactHint'), onclick: saveContactFile }, icon('phone'), t('cl.saveContact')))) : null,
     h('div', { class: 'foot' }, h('p', { class: 'muted small' }, t('cl.footnote')),
-      h('button', { class: 'btn ghost', type: 'button', id: 'btnClientLock', onclick: () => { cstate && cstate.stop && cstate.stop(); location.hash = '#'; } }, t('cl.lock'))));
+      h('button', { class: 'btn ghost', type: 'button', id: 'btnClientLock', onclick: () => { if (cstate) { dropClientCopy(cstate.id); cstate.stop && cstate.stop(); } location.hash = '#'; } }, t('cl.lock'))));
 }
 
 function tapeCard(p) {

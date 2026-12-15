@@ -26,10 +26,10 @@ const LK_SIZE_IDS = ['sq', 'strip', 'p50x30', 'p70x40', 'p100x60', 'p100x150', '
 const LK_SIZE_MM = { sq: [25, 25], p50x30: [50, 30], p70x40: [70, 40], p100x60: [100, 60], p100x150: [100, 150] };
 const LK_PAPER_IDS = ['a4', 'a5', 'roll80'], LK_PAPER_MM = { a4: [210, 297], a5: [148, 210], roll80: [80, 0] };           // a receipt: A4, A5 or an 80 mm roll (as long as it needs to be)
 const LK_START_SIZE = { project: 'p50x30', part: 'p50x30', inventory: 'p50x30', shipment: 'p100x60', receipt: 'a5' };
-const LK_FONTS = { sans: '"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', mono: 'ui-monospace,Menlo,Consolas,monospace', rounded: '"Trebuchet MS","Segoe UI",system-ui,sans-serif' };
+const LK_FONTS = { sans: '"IBM Plex Sans","IBM Plex Sans Arabic",system-ui,sans-serif', serif: 'Georgia,"Times New Roman","Noto Naskh Arabic",serif', mono: 'ui-monospace,Menlo,Consolas,monospace', rounded: '"Trebuchet MS","Segoe UI",system-ui,sans-serif', get doc() { return docFontCss(); } };                    // 'doc' follows Settings > Documents
 const LK_BORDERS = ['none', 'thin', 'thick', 'round'], LK_ALIGNS = ['start', 'center'], LK_XSIZES = ['s', 'm', 'l'], LK_XALIGNS = ['start', 'center', 'end'];
 const LK_THEMES = { light: ['#ffffff', '#000000', '#555555'], dark: ['#1b1b1b', '#ffffff', '#f5b301'], sand: ['#f4efe6', '#2b2118', '#8a5a2b'], green: ['#e8f1ea', '#102a1b', '#1f6b3a'], sky: ['#e8f0fa', '#0d2340', '#1f5fae'] };
-const LK_EXTRA_MAX = 6, LK_COPIES_MAX = 50, LK_PIECES_MAX = 200;
+const LK_EXTRA_MAX = 6, LK_COPIES_MAX = 50, LK_PIECES_MAX = 200, LK_QR_MODES = ['code', 'text', 'link'];
 
 const lkClamp = (v, lo, hi, def) => { const n = Math.round(Number(v)); return v !== '' && v != null && isFinite(n) && n >= lo && n <= hi ? n : def; };
 const lkdHex = (v, def) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : def);
@@ -40,8 +40,8 @@ const lkdContrast = (a, b) => { const x = lkdLuma(a), y = lkdLuma(b); return (Ma
    The design of one kind: size, what is printed (in this order), colours, font, text size, alignment, border and extra paragraphs
    ===================================================================== */
 function lkDefault(kind) {
-  const [bg, fg, ac] = LK_THEMES.light;
-  return { size: LK_START_SIZE[kind], length: 6, w: 50, h: 30, fields: LK_START[kind].slice(), slogan: 'EGYPT MADE WITH EGYPT', copies: 1, bg, fg, accent: ac, font: 'sans', scale: 100, align: 'start', border: 'thin', extra: [], mode: 'page' };
+  const [bg, fg, ac0] = LK_THEMES.light, ac = docAccent() || ac0, dl = docLookNow();
+  return { size: LK_START_SIZE[kind], length: 6, w: 50, h: 30, fields: LK_START[kind].slice(), slogan: 'EGYPT MADE WITH EGYPT', copies: 1, bg, fg, accent: ac, font: dl.fontEn !== 'follow' || dl.fontAr !== 'follow' ? 'doc' : 'sans', scale: 100, align: 'start', border: 'thin', extra: [], mode: 'page', qrMode: 'code', qrText: '' };
 }
 function lkNorm(kind, x) {
   const d = lkDefault(kind); x = x && typeof x === 'object' ? x : {}; const paper = kind === 'receipt';
@@ -53,7 +53,8 @@ function lkNorm(kind, x) {
   return { size: (paper ? LK_PAPER_IDS : LK_SIZE_IDS).includes(x.size) ? x.size : d.size, length: lkClamp(x.length * 10, 30, 300, 60) / 10, w: lkClamp(x.w, 15, 300, d.w), h: lkClamp(x.h, 15, 300, d.h), fields,
     slogan: typeof x.slogan === 'string' ? x.slogan.replace(/\s+/g, ' ').trim().slice(0, 40) : d.slogan, copies: lkClamp(x.copies, 1, LK_COPIES_MAX, 1), bg: lkdHex(x.bg, d.bg), fg: lkdHex(x.fg, d.fg), accent: lkdHex(x.accent, d.accent),
     font: Object.prototype.hasOwnProperty.call(LK_FONTS, x.font) ? x.font : d.font, scale: lkClamp(x.scale, 70, 160, 100), align: LK_ALIGNS.includes(x.align) ? x.align : d.align,
-    border: LK_BORDERS.includes(x.border) ? x.border : d.border, extra, mode: x.mode === 'sheet' ? 'sheet' : 'page' };
+    border: LK_BORDERS.includes(x.border) ? x.border : d.border, extra, mode: x.mode === 'sheet' ? 'sheet' : 'page',
+    qrMode: LK_QR_MODES.includes(x.qrMode) ? x.qrMode : 'code', qrText: typeof x.qrText === 'string' ? x.qrText.replace(/[\u0000-\u001F]/g, '').slice(0, 200) : '' };
 }
 const lkStored = (kind) => (session && session.settings && session.settings.labelKinds && session.settings.labelKinds[kind]) || null;
 const lkDesign = (kind) => lkNorm(kind, lkStored(kind));
@@ -95,7 +96,7 @@ function lkLabels(kind, rows, scope, copies) {
   const out = []; for (const x of list) for (let c = 0; c < copies; c++) out.push(x);
   return out;
 }
-// the text of a QR code and barcode: the internal number only (40 characters at most, plain ASCII)
+// the text of a barcode, and of a QR code unless the design gives it a text or link of its own (lkQrOf): the internal number only (40 characters at most, plain ASCII)
 function lkCode(lb) {
   const r = lb.row;
   if (lb.kind === 'project') return r.p.sku;
@@ -118,6 +119,16 @@ function lkValues(lb) {
   return v;
 }
 // the words an extra paragraph may use: {brand} {date} {code} and the fields of the kind in curly brackets (an unknown word stays as it is)
+// what the QR code of a label or receipt holds: its own code (the default), or a text or a link of the person's own, in which the {words} of the record are filled in.
+// Empty, a link that is not http:// or https://, or more than QR_MAX_BYTES bytes: the code is printed instead and the reason is given, so a label is never printed with a QR that does not work.
+function lkQrOf(d, vals, code) {
+  if (d.qrMode === 'code') return { text: code, note: '' };
+  const s = lkFill(d.qrText, vals, code).trim();
+  if (!s) return { text: code, note: 'empty' };
+  if (d.qrMode === 'link' && !/^https?:\/\/\S+$/i.test(s)) return { text: code, note: 'badlink' };
+  if (!qrFits(s)) return { text: code, note: 'long' };
+  return { text: s, note: '' };
+}
 function lkFill(text, vals, code) {
   const all = Object.assign({}, vals, { brand: brandName(), code });
   return String(text).replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(all, k) && all[k] !== undefined ? all[k] : m));

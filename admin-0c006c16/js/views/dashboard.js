@@ -24,7 +24,7 @@ const allProjects = () => store.items.flatMap((x) => x.rec.projects);
 
 async function renderDashboard(token, keep) {
   if (!store) {
-    mount(notice(t('dash.loading'), t('dash.loadingSub'), 'info', { spinner: true }));
+    mount(notice(t('dash.loading'), t('dash.loadingSub'), 'info', { spinner: true, skel: 'cards' }));
     try { await loadStore(); } catch (e) {
       if (token !== routeToken) return;
       return mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] }));
@@ -36,6 +36,7 @@ async function renderDashboard(token, keep) {
   drawDashboard();
 }
 
+const dcard = (n, c) => { if (n) n.classList.add('dc', c); return n; };                    // a card of the dashboard: half or full width in the Bento layout
 function drawDashboard() {
   const money$ = canMoney(), projects = allProjects(), tot = finTotals(projects);
   const active = projects.filter((p) => projState(p) !== 'completed'), late = active.filter((p) => { const n = daysUntil(p.dueDate); return n !== null && n < 0; });
@@ -54,13 +55,14 @@ function drawDashboard() {
   for (const p of projects) { const k = p.type || '—'; if (!byType.has(k)) byType.set(k, { name: L(p.typeName) || k, list: [] }); byType.get(k).list.push(p); }
   const typeRows = [...byType.entries()].map(([k, v]) => { const f = finTotals(v.list); return h('tr', {}, h('td', {}, h('span', { class: 'mono' }, k), ' ', L(v.name)), h('td', { class: 'n' }, nf(v.list.length)), h('td', { class: 'n' }, money(f.price)), h('td', { class: 'n' }, money(f.cogs)), h('td', { class: 'n' }, money(f.gross)), h('td', { class: 'n' }, pct(f.grossMargin))); });
 
-  mount(h('section', { class: 'stack' },
+  mount(h('section', { class: 'stack dash' },
     h('div', { class: 'page-head' }, h('h1', {}, t('nav.dashboard')),
       h('div', { class: 'actions' }, encBadge(),
         h('button', { class: 'btn', type: 'button', id: 'btnRefresh', onclick: () => { store = null; route(); } }, t('act.refresh')),
         can('reports') ? h('a', { class: 'btn', href: '#reports/overview', id: 'btnDashOverview' }, t('ovw.open')) : null,
         h('a', { class: 'btn', href: '#reports', id: 'btnDashReports' }, t('nav.reports')),
         h('a', { class: 'btn primary', href: '#new', id: 'btnNewClient', 'data-edit': 'clients' }, t('dash.newClient')))),
+    portalPause() ? h('p', { class: 'msg info', id: 'dashPortalPaused' }, t('acA.portalOn'), ' ', h('a', { href: '#settings/company' }, t('nav.settings'))) : null,
     kpis(
       kpi(t('dash.active'), nf(active.length), '', late.length ? t('dash.lateN', { n: nf(late.length) }) : null),
       kpi(t('dash.clients'), nf(store.items.length)),
@@ -71,20 +73,25 @@ function drawDashboard() {
       money$ ? kpi(t('fin.gross'), money(tot.gross), profitCls(tot.gross), t('fin.margin') + ' ' + pct(tot.grossMargin)) : null,
       money$ ? kpi(t('fin.net'), money(tot.net), profitCls(tot.net), t('fin.margin') + ' ' + pct(tot.netMargin)) : null,
       money$ ? kpi(t('fin.opex'), money(tot.opex)) : null),
-    can('ratings') ? ratingsCard() : null,
-    canAny(['inventory', 'logistics', 'suppliers']) ? opsCard() : null,
-    money$ && byType.size ? h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, t('dash.byType'))),
+    can('ratings') ? dcard(ratingsCard(), 'dc-half') : null,
+    canAny(['inventory', 'logistics', 'suppliers']) ? dcard(opsCard(), 'dc-half') : null,
+    money$ && byType.size ? h('div', { class: 'card dc dc-half' }, h('div', { class: 'card-head' }, h('h2', {}, t('dash.byType'))),
       h('div', { class: 'tablewrap' }, h('table', { class: 'tbl' },
         h('thead', {}, h('tr', {}, h('th', {}, t('dash.type')), h('th', { class: 'n' }, t('dash.projects')), h('th', { class: 'n' }, t('fin.revenue')), h('th', { class: 'n' }, t('fin.cogs')), h('th', { class: 'n' }, t('fin.gross')), h('th', { class: 'n' }, t('fin.margin')))),
         h('tbody', {}, typeRows)))) : null,
-    h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', {}, t('dash.clients')), h('div', { style: 'flex:1;max-width:320px' }, search)), list)));
+    h('div', { class: 'card dc dc-wide' }, h('div', { class: 'card-head' }, h('h2', {}, t('dash.clients')), h('div', { style: 'flex:1;max-width:320px' }, search)), list)));
   drawList();
 }
 
+// paused or stopped by the company: a badge on the client's row (nothing for an open client)
+function accessBadge(rec) {
+  const a = accessClean(rec.access, true);
+  return a ? h('span', { class: 'badge ' + (a.state === 'paused' ? 'progress' : 'late'), 'data-access': a.state }, t(a.state === 'paused' ? 'acA.paused' : 'acA.stopped')) : null;
+}
 function clientItem(it) {
   const rec = it.rec, link = shareLink(rec.id), tot = finTotals(rec.projects);
   return h('div', { class: 'item' },
-    h('div', { class: 'item-top' }, h('strong', { class: 'mono' }, rec.id), h('span', { dir: 'auto' }, rec.client.name), encBadge()),
+    h('div', { class: 'item-top' }, h('strong', { class: 'mono' }, rec.id), h('span', { dir: 'auto' }, rec.client.name), encBadge(), accessBadge(rec)),
     rec.client.phone ? h('span', { class: 'muted small ltr' }, rec.client.phone) : null,
     rec.projects.length ? h('div', { class: 'chips' }, rec.projects.map((p) => h('span', { class: 'chip' }, h('span', { class: 'mono', title: skuRef(rec, p) }, p.sku), statusBadge(projState(p)), timeBadge(p.dueDate, projState(p) === 'completed')))) : h('span', { class: 'small muted' }, t('dash.noProjects')),
     canMoney() ? h('div', { class: 'small' }, h('span', { class: 'muted' }, t('fin.remaining') + ': '), h('strong', {}, money(tot.remaining))) : null,

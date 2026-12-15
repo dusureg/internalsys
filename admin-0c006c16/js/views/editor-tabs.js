@@ -125,6 +125,7 @@ function tabPhotos(p) {
   const vfile = h('input', { type: 'file', id: 'vidInput', accept: 'video/mp4,video/webm,video/quicktime,video/ogg,.mp4,.m4v,.webm,.mov,.ogv', hidden: true, 'aria-label': t('vid.add') });
   vfile.addEventListener('change', async () => { const f = vfile.files && vfile.files[0]; vfile.value = ''; if (f) await uploadVideo(p, f, status, draw); });
   const vpick = h('button', { class: 'btn', type: 'button', id: 'btnUploadVideo', disabled: !!blocked, onclick: () => vfile.click() }, icon('play'), t('vid.add'));
+  const web = h('button', { class: 'btn', type: 'button', id: 'btnOnline', disabled: !!blocked, onclick: () => askOnline({ multi: true, onDone: (files, credits) => uploadPhotos(p, files, status, draw, credits) }) }, icon('image'), t('ph.online'));
   const url = h('input', { id: 'phUrl', type: 'url', dir: 'ltr', placeholder: 'https://…', 'aria-label': t('ed.photoUrl') });
   const cap = h('input', { id: 'phCap', maxlength: 120, dir: 'auto', placeholder: t('ed.caption'), 'aria-label': t('ed.caption') });
   const addLink = h('button', { class: 'btn', type: 'button', id: 'btnAddLink', onclick: () => {
@@ -137,14 +138,15 @@ function tabPhotos(p) {
   const dlBox = filesCard(p, ctx, status, blocked);
   return h('div', { class: 'stack-sm' }, h('p', { class: 'hint' }, t('ed.photosHint')),
     blocked ? h('p', { class: 'msg warn' }, blocked) : null,
-    h('div', { class: 'up' }, pick, vpick, shoot, file, cam, vfile), h('p', { class: 'hint' }, t('vid.hint', { n: nf(techNow().videoMb) })), h('div', { class: 'addrow' }, url, cap, addLink), status, grid, dlBox);
+    h('div', { class: 'up' }, pick, web, vpick, shoot, file, cam, vfile), h('p', { class: 'hint' }, t('vid.hint', { n: nf(techNow().videoMb) })), h('div', { class: 'addrow' }, url, cap, addLink), status, grid, dlBox);
 }
-async function uploadPhotos(p, files, status, redraw) {
+async function uploadPhotos(p, files, status, redraw, captions) {              // captions: the text for each file (the credit of a picture found on the internet)
   const rec = ed.rec, errors = []; let done = 0;
   try {
     await needMaster();
     const key = await imageKey(rec.secret, rec.id);
-    for (const f of files) {
+    for (let fi = 0; fi < files.length; fi++) {
+      const f = files[fi];
       setMsg(status, '', t('ph.uploading', { a: nf(done + errors.length + 1), b: nf(files.length) }));
       try {
         const v = await makeVariants(f), id = uid(), base = 'data/clients/' + rec.id + '/' + id;
@@ -152,7 +154,7 @@ async function uploadPhotos(p, files, status, redraw) {
         await putFile(base + '.f', await sealBytes(key, v.full), 'Add photo', { create: true });
         imgUrls.set(rec.id + '/' + id + '.t', Promise.resolve(URL.createObjectURL(new Blob([v.thumb], { type: 'image/jpeg' }))));
         imgUrls.set(rec.id + '/' + id + '.f', Promise.resolve(URL.createObjectURL(new Blob([v.full], { type: 'image/jpeg' }))));
-        p.photos.push({ id, kind: 'file', caption: '', date: todayStr() }); done++; touch(); redraw();
+        p.photos.push({ id, kind: 'file', caption: (captions && captions[fi]) || '', date: todayStr() }); done++; touch(); redraw();
       } catch (e) { errors.push(e.message); }
     }
   } catch (e) { errors.push(e.message); }

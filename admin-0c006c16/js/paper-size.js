@@ -22,4 +22,4 @@ function applyPaper(p) {
   if (!st) { st = document.createElement('style'); st.id = 'dsPaper'; document.head.appendChild(st); }
   st.textContent = paperCss(p);
 }
-const paperNow = () => applyPaper(session && session.settings ? session.settings.paper : 'A4');
+const paperNow = () => { applyPaper(session && session.settings ? session.settings.paper : 'A4'); applyDocLook(docLookNow()); };

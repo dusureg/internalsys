@@ -1,6 +1,6 @@
 # Feature checklist, A to Z
 
-Status: ✅ delivered and tested (4.8 and before) · 🔧 built in the working copy and being tested · ⬜ not built yet (version it is planned for).
+Status: ✅ delivered and tested (4.10 and before) · 🔧 built in the working copy and being tested · ⬜ not built yet (version it is planned for).
 Dates are estimates. Every version is split so that nothing is half-done at delivery; what could not be tested here is always named in the changelog.
 
 ## What comes when (about ten days per version, estimates)
@@ -9,7 +9,11 @@ Dates are estimates. Every version is split so that nothing is half-done at deli
 |---|---|---|
 | 4.7 Control | Sessions and shifts, staff and pay, costs into Finance, language fixes | ✅ delivered |
 | 4.8 Labels and receipts | Labels of every kind in bulk with QR code and barcode, a receipt for every cost, a label designer, find by code, on-demand loading | ✅ delivered |
-| 4.9 Pricing and Contract designer | Price by the meter, by cost plus margin, by cabinet price; quotes into the contract; the 267 pricing strategies; the contract paper designer | ⬜ |
+| 4.9 Look and access | 16 themes, two colours per theme, document colours and fonts, system icons, pause or stop client access, a sturdier client connection | ✅ delivered |
+| 4.10 Documents, loading screen, Versions | A Documents section in Production (labels and receipts, reports, repair / installation / delivery papers with client and worker or engineer signatures), Finance with its four screens (finance, collections, invoices, financial reports), an invoice register for every cost, free pictures from the internet (Wikimedia Commons, Openverse) with author and licence in the caption, a QR code with your own text or link, a logo loading screen with spinner and grey placeholders that can be switched off, Settings in six tabs with a floating Save bar, document colours used as chosen, a Versions screen with the coming versions | ✅ delivered |
+| 4.11 Platform upgrade | The move you asked for, at zero cost and with no change of what the system does: Node.js + Vite as the build tool (nothing runs on a server), every file as a TypeScript module with type checking, Tailwind CSS beside the current styles with a stricter security policy (no inline styles), React for the new and form-heavy screens first and then screen by screen, a free GitHub Actions workflow that builds and publishes, every browser test run against the built site. Needs your decisions first (see the plan sent with 4.10) | ⬜ |
+| 4.12 Technology features | All at zero cost: install as an app and offline use (PWA with a safe update and an off switch), heavy work moved off the screen (Web Workers: imports, encryption, cutting calculations), a browser solver (HiGHS) ready for the Industrial Zone, modern CSS for sturdier phone/desktop layout, real PDF files, camera scanning of barcodes and QR codes with a fallback, automatic type checking and a nightly encrypted backup and health check (GitHub Actions templates you switch on yourself) | ⬜ |
+| 4.13 Pricing and Contract designer | Price by the meter, by cost plus margin, by cabinet price; quotes into the contract; the pricing strategies library (the count, 267 or 268, is checked against your list first); the contract paper designer | ⬜ |
 | 5.0 to 5.5 Industrial Zone | Six phases: foundation (standards, materials), cutting list, matching, optimization and offcuts, costing and quality, dataset | ⬜ |
 | 5.6 | Dashboard charts (15 types), layout for large screens, faster loading, language check list | ⬜ |
 | 5.7 | Team sign-in request form, more security layers, faster loading | ⬜ |
@@ -72,6 +76,8 @@ Dates are estimates. Every version is split so that nothing is half-done at deli
 - ✅ Ratings out of 10 with a comment, sent from the site itself
 - ✅ Video, zoom viewer, downloads (2D/3D, drawings), save our contact
 - ✅ Search suggestions: tap-to-complete, Arabic digits, spaces and dashes understood
+- ✅ A sturdier connection: two routes to every public file, a hint and connection details when it is slow, recent numbers under the empty search box, the saved copy kept only after the right key (4.9)
+- ✅ Pause or stop one client, or the whole portal, with a note in both languages (4.9)
 - ⬜ Client traffic sent to the admin with traffic reports (v6.4)
 
 ## Collections
@@ -80,7 +86,7 @@ Dates are estimates. Every version is split so that nothing is half-done at deli
 ## Contracts
 - ✅ Printable contract with logo and signature, per-project wording, named templates, Arabic / English / both
 - ✅ Formal black-and-white copy, Contracting section and report
-- ⬜ Contract paper designer: theme, colours, fonts, a proper editor, extra fields and paragraphs, wrapping, format tools (v4.9, with Pricing)
+- ⬜ Contract paper designer: theme, colours, fonts, a proper editor, extra fields and paragraphs, wrapping, format tools (v4.13, with Pricing)
 
 ## Documentation
 - ✅ Files: README, architecture, security, data format, deployment, development, user guide, code map, Arabic quick start, changelog
@@ -100,6 +106,8 @@ Dates are estimates. Every version is split so that nothing is half-done at deli
 - ✅ A printable receipt for every cost: company expenses (every repeat), shipment costs, payroll (Staff & pay only) and project cost lines; A4, A5 or an 80 mm roll; number, QR code, barcode and two signature lines (4.8). Not a tax invoice
 - ⬜ Receipts for money coming in (client payments) (not built; say if you want it)
 - ⬜ Company finance profile (v6.0)
+- ✅ An invoice register for every cost (expenses, shipment costs, payroll, project cost lines): one invoice per cost, paid or not, the invoice file sealed, counters of what is still missing, and an Invoices report (4.10)
+- ✅ Finance is one section with four screens (Finance, Collections, Invoices, Financial reports); money reports are listed there and only there (4.10)
 
 ## History
 - ✅ History of every change with who, when, before and after; chained so an edited entry shows Broken; report
@@ -142,12 +150,23 @@ Planned from the specification you attached on 1 November. It stays separate fro
 - ✅ Find a record from a scanned or typed code (a keyboard scanner works) (4.8)
 - ⬜ Scan with the phone camera (not built; say if you want it)
 - ⬜ Format tools inside the paragraphs (colour of one word, lists) and a free drag-and-drop layout (not planned yet)
+- ✅ A QR code with your own text or link on every label and receipt, with the `{words}` of the record filled in (up to 213 bytes, Arabic included) (4.10)
+- ✅ Labels and receipts now sit in the Documents section beside the reports and the service papers (4.10)
 
 ## Language & look
 - ✅ Arabic and English with right-to-left, dark and light, fonts, accent colour, paper sizes
+- ✅ 16 themes for the admin site and the client page: Classic, Corporate / Enterprise, Minimalist, Material Design, Glassmorphism, Neumorphism, Dark Enterprise, Scandinavian, Industrial, Swiss, Bento Grid, Data-Dense, Neo-Brutalism, Fluent, Apple / Premium Minimal, Command Center; each changes the colours, fonts, corners, borders, density, shadows, menu shape and dashboard layout (4.9)
+- ✅ A main and a secondary colour **per mode** (dark and light), kept readable (4.5 : 1 checked for every theme); radius, density, menu and dashboard can be overridden one by one (4.9)
+- ✅ The client page and the admin site have **separate looks**: the client look is public, the system look is sealed in the private settings (4.9)
+- ✅ Colours and fonts of **reports, charts, the Excel header and new labels** (4.9)
+- ✅ System icons: style (thin, normal, bold), size, and a different icon per admin menu entry from a library of 67 (4.9)
 - ✅ Arabic words in English mode: history entries and shipment steps now follow the language in use
 - ⬜ Language check: a list of content that is missing one language (v5.6; it was planned for 4.7 and is not built)
 - ⬜ Layout for large screens (v5.6)
+- ✅ A logo loading screen, a spinner and grey placeholders, each switched on or off for the client portal and for the system (4.10)
+- ✅ Settings in six tabs with a floating Save bar that stays on the screen; the last tab is remembered (4.10)
+- ✅ Colours are used exactly as chosen for fills (the text on them is black or white, whichever reads best); only text and link colours are adjusted (4.10)
+- ✅ A Versions screen: the version in use, what each coming version brings, its limits and the note that nothing needs a paid plan, in English and Arabic (4.10)
 
 ## Logistics
 - ✅ Shipments from suppliers, to clients and between places, editable steps, progress, reports
@@ -173,15 +192,16 @@ Planned from the specification you attached on 1 November. It stays separate fro
 
 ## Photos, video & files
 - ✅ Photos from gallery or camera, sealed, video up to 24 MB or a link, downloads for the client, invoices on records
+- ✅ Free pictures from the internet (Wikimedia Commons, Openverse; no account, no key, no payment): several for a project, one for a product, copied into the project with the author and licence in the caption; the client site never contacts those sites (4.10)
 
 ## Pricing & quotes
-- ⬜ Pricing section: a price list and a calculator (v4.9)
-- ⬜ Price by the meter (linear or square), by cost plus profit margin (markup and margin shown side by side), or by cabinet price (v4.9)
-- ⬜ Options that change the price: material, finish, hardware, size, delivery, installation (v4.9)
-- ⬜ A quote per client and project, with discounts, extras and tax, kept as numbered versions (v4.9)
-- ⬜ Put the quote into the contract paper and into the project's money figures (v4.9)
-- ⬜ Pricing strategies library: all 267 strategies in 15 groups (your list is numbered 1 to 267), in English and Arabic, each marked as calculated by the system, applied as a discount or payment plan, or guidance only (v4.9)
-- ⬜ Pick a strategy on a quote; the system applies the ones it can calculate and notes the rest (v4.9)
+- ⬜ Pricing section: a price list and a calculator (v4.13)
+- ⬜ Price by the meter (linear or square), by cost plus profit margin (markup and margin shown side by side), or by cabinet price (v4.13)
+- ⬜ Options that change the price: material, finish, hardware, size, delivery, installation (v4.13)
+- ⬜ A quote per client and project, with discounts, extras and tax, kept as numbered versions (v4.13)
+- ⬜ Put the quote into the contract paper and into the project's money figures (v4.13)
+- ⬜ Pricing strategies library: all the strategies of your list in 15 groups (counted 267 here and 268 elsewhere: recounted against your list before it is built), in English and Arabic, each marked as calculated by the system, applied as a discount or payment plan, or guidance only (v4.13)
+- ⬜ Pick a strategy on a quote; the system applies the ones it can calculate and notes the rest (v4.13)
 
 ## Production progress
 - ✅ Progress screen: tick rows, tick all, part statuses, photos, "tell the client" on WhatsApp
@@ -189,6 +209,7 @@ Planned from the specification you attached on 1 November. It stays separate fro
 - ⬜ A parts board across all projects with status changes in one place (found missing in the 4.8 scan of Production; needs a careful design because each project is saved and published separately)
 - ⬜ Dimensions and material on parts, the cutting list (Industrial Zone, v5.1)
 - ⬜ Work orders and routing; quality and defects (two items of the industrial assessment that wait for your approval)
+- ✅ Service papers for a repair, an installation or a delivery: items, the result and a next visit, the client's and the worker's signatures drawn on the screen, locked when both have signed, printed as one A4 page or saved as a picture (4.10)
 
 ## Reports
 - ✅ Finance, BOM, production, satisfaction, inventory, reorder, movements, suppliers, shipments, collections, costs, contracts, history, company overview
@@ -200,6 +221,7 @@ Planned from the specification you attached on 1 November. It stays separate fro
 
 ## Settings & Control
 - ✅ Company profile, business defaults, project types and stages, contract wording, codes, paper, fonts, brands, cost categories, labels
+- ✅ Settings in two sections: *Client portal* (public) and *This system* (private) (4.9)
 - ✅ Control screen for the IT role: feature switches, upload limits, share address, sessions and shifts per role, repository test
 - ✅ Staff rules: week days, overtime, rounding, payroll into Finance
 
@@ -216,7 +238,7 @@ Planned from the specification you attached on 1 November. It stays separate fro
 - ✅ Directory with safe call / WhatsApp / mail / website / map links, search and filters
 
 ## Troubleshooting & quality
-- ✅ Troubleshooter, start-up diagnostics, 1,573 automated checks at 4.8, audits of every screen
+- ✅ Troubleshooter, start-up diagnostics, 2,014 automated end-to-end checks at 4.10, audits of every screen
 - ✅ 4.7: new test suites for Control, staff and pay, costs in Finance and language, and a quality audit of the new screens (it found a stray word "null" in the payroll entry form and a role table too narrow on phones; both fixed)
 
 ## Zero server (the standing rules)

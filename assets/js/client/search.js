@@ -25,34 +25,67 @@ function parseQuery(q) {
   if (s.length < 2) return { kind: 'none', v: s };
   return { kind: QID_PART.test(s) || QSKU_PART.test(s) ? 'partial' : s.length >= 4 ? 'bad' : 'none', v: s };
 }
+/* ---- the last numbers found on this device (a tap on one fills the box); kept only in this browser and cleared with one button ---- */
+const RECENT_KEY = 'dsp.recent';
+function recentGet() { try { const a = JSON.parse(localStorage.getItem(RECENT_KEY)); return Array.isArray(a) ? a.filter((x) => typeof x === 'string' && (QID.test(x) || QSKU.test(x))).slice(0, 5) : []; } catch (_) { return []; } }
+function recentAdd(v) { try { localStorage.setItem(RECENT_KEY, JSON.stringify([v].concat(recentGet().filter((x) => x !== v)).slice(0, 5))); } catch (_) { /* private mode: nothing is kept */ } }
+function recentClear() { try { localStorage.removeItem(RECENT_KEY); } catch (_) { /* nothing to clear */ } }
+const fillSearch = (to) => { const q = $('#clQ'); if (!q) return; q.value = to; q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); };
+
 async function liveFind(q, draw) {
   const where = pagesRepo(), seq = (home.seq = (home.seq || 0) + 1), p = parseQuery(q);
-  Object.assign(home, { id: '', sku: '', cipher: null, err: false, fails: 0, busy: false });
+  Object.assign(home, { id: '', sku: '', cipher: null, err: false, fails: 0, busy: false, slow: false, details: '', via: '', saved: 0, access: null });
   if (!q.trim()) { home.st = 'idle'; return draw(); }
   if (p.kind === 'none') { home.st = 'typing'; return draw(); }
   if (p.kind === 'partial') { home.st = 'partial'; home.part = p.v; return draw(); }
   if (p.kind === 'bad') { home.st = 'format'; return draw(); }
   if (!where) { home.st = 'error'; return draw(); }
+  if (portalPause()) return draw();                                                                   // paused: nothing is looked up
   home.st = 'searching'; draw();
+  const slowT = setTimeout(() => { if (seq === home.seq && home.st === 'searching') { home.slow = true; draw(); } }, 4000);          // a slow connection says so instead of spinning silently
   try {
     let id = p.v;
-    if (p.kind === 'sku') { const idx = await loadIndex(where); id = idx[await skuKey(p.v)] || ''; home.sku = p.v; }
+    if (p.kind === 'sku') {
+      const idx = await loadIndex(where); id = idx[await skuKey(p.v)] || ''; home.sku = p.v;
+      const li = loadLog['data/public/index.json'];
+      if (!id && li && li.stale) throw Object.assign(new Error(t('cl.network')), { details: connReport('data/public/index.json') });            // only a saved list was available: "not found" would not be a fair answer
+    }
     if (seq !== home.seq) return;
     if (!id) { home.st = 'none'; return draw(); }
     const cipher = await fetchPayload(where, id);
     if (seq !== home.seq) return;
-    Object.assign(home, { st: 'found', id, cipher }); draw();
+    const lp = loadLog['data/clients/' + id + '.json'] || {};
+    Object.assign(home, { st: 'found', id, cipher, via: lp.src === 'pages' ? 'pages' : '', saved: payloadSaved(id) }); draw();
   } catch (e) {
     if (seq !== home.seq) return;
-    home.st = e.status === 404 ? 'none' : 'error'; home.msg = e.message; draw();
-  }
+    if (e.access) { home.st = 'access'; home.access = e.access; return draw(); }
+    home.st = e.status === 404 ? 'none' : 'error'; home.msg = e.message; home.details = e.details || ''; draw();
+  } finally { clearTimeout(slowT); }
 }
 
 // while the text can still become a number: say what a number looks like and offer the start of each kind (a tap puts it in the box)
 function partialHint(part, draw) {
-  const pre = (part.split('-')[0] || '').slice(0, 6), mk = (txt, to) => h('button', { class: 'chip sugg', type: 'button', 'data-fill': to, onclick: () => { const q = $('#clQ'); if (!q) return; q.value = to; q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); } }, txt);
-  const opts = /^[A-Z0-9]{1,6}-?$/.test(part) ? [mk(t('home.sugId', { x: pre + '-CL-' }), pre + '-CL-'), mk(t('home.sugSku', { x: pre + '-…' }), pre + '-')] : [];
+  const pre = (part.split('-')[0] || '').slice(0, 6), mk = (txt, to) => h('button', { class: 'chip sugg', type: 'button', 'data-fill': to, onclick: () => fillSearch(to) }, txt);
+  const opts = (/^[A-Z0-9]{1,6}-?$/.test(part) ? [mk(t('home.sugId', { x: pre + '-CL-' }), pre + '-CL-'), mk(t('home.sugSku', { x: pre + '-…' }), pre + '-')] : [])
+    .concat(recentGet().filter((x) => x.indexOf(part) === 0 && x !== part).map((x) => mk(x, x)));
   return h('div', { class: 'result partial', id: 'clPartial' }, h('p', { class: 'muted small' }, t('home.partial')), opts.length ? h('div', { class: 'chips' }, opts) : null);
+}
+// the numbers found before on this device, as chips under the empty search box
+function recentBlock() {
+  const list = recentGet(); if (!list.length) return null;
+  return h('div', { class: 'recent', id: 'clRecent' }, h('span', { class: 'muted small' }, t('home.recent')),
+    h('div', { class: 'chips' }, list.map((x) => h('button', { class: 'chip sugg', type: 'button', 'data-fill': x, onclick: () => fillSearch(x) }, x)),
+      h('button', { class: 'chip', type: 'button', id: 'btnRecentClear', onclick: () => { recentClear(); const q = $('#clQ'); if (q) q.dispatchEvent(new Event('input', { bubbles: true })); } }, t('home.recentClear'))));
+}
+// shown instead of a project when the company has paused or stopped it (the note is the company's own words, readable without the key)
+function accessCard(acc, contacts) {
+  const paused = acc.state === 'paused', note = L(acc.note), when = acc.until && paused ? fmtDay(acc.until) : '';
+  return h('div', { class: 'result access ' + acc.state, id: 'clAccess', 'data-state': acc.state },
+    h('div', { class: 'found-head' }, h('span', { class: 'okdot warn' }, icon(paused ? 'clock' : 'lock')), h('div', {}, h('strong', {}, paused ? t('acc.pausedTitle') : t('acc.stoppedTitle')),
+      h('div', { class: 'muted small' }, paused ? t('acc.pausedText') : t('acc.stoppedText')))),
+    note ? h('p', { class: 'acc-note', dir: 'auto' }, note) : null,
+    when ? h('p', { class: 'muted small' }, t('acc.until', { d: when })) : null,
+    contacts && contacts.length ? h('div', { class: 'actions' }, contacts) : null);
 }
 function contactButtons(cls) {
   const b = brand, out = [];
@@ -63,23 +96,30 @@ function contactButtons(cls) {
 }
 
 function homeResult(draw) {
-  const st = home.st;
-  if (st === 'idle' || st === 'typing') return h('p', { class: 'muted small center' }, t('home.hint'));
+  const st = home.st, pp = portalPause();
+  if (pp) return accessCard(pp, contactButtons('small'));                                                    // the whole portal is paused: say so instead of searching
+  if (st === 'idle') return h('div', { class: 'result idle' }, h('p', { class: 'muted small center' }, t('home.hint')), recentBlock());
+  if (st === 'typing') return h('p', { class: 'muted small center' }, t('home.hint'));
   if (st === 'partial') return partialHint(home.part || '', draw);
   if (st === 'format') return h('p', { class: 'muted small center' }, t('home.format'));
-  if (st === 'searching') return h('div', { class: 'result center' }, h('div', { class: 'spin', role: 'progressbar', 'aria-label': t('home.searching') }), h('span', { class: 'muted' }, t('home.searching')));
+  if (st === 'searching') return h('div', { class: 'result center' }, h('div', { class: 'spin', role: 'progressbar', 'aria-label': t('home.searching') }), h('span', { class: 'muted' }, t('home.searching')), skelNode('result'),
+    home.slow ? h('p', { class: 'muted small', id: 'clSlow' }, t('home.slow')) : null);
+  if (st === 'access') return accessCard(home.access, contactButtons('small'));
   if (st === 'none') return h('div', { class: 'result bad-soft' }, h('strong', {}, t('home.none')), h('p', { class: 'muted small' }, t('home.noneText', { q: home.q.trim() })), contactButtons('small').length ? h('div', { class: 'actions' }, contactButtons('small')) : null);
-  if (st === 'error') return h('div', { class: 'result bad-soft' }, h('strong', {}, t('home.error')), home.msg ? h('p', { class: 'muted small' }, home.msg) : null,
-    h('div', { class: 'actions' }, h('button', { class: 'btn small', type: 'button', onclick: () => liveFind(home.q, draw) }, t('act.retry'))));
+  if (st === 'error') return h('div', { class: 'result bad-soft', id: 'clError' }, h('strong', {}, t('home.error')), home.msg ? h('p', { class: 'muted small' }, home.msg) : null,
+    home.details ? h('details', { class: 'conn', id: 'connDetails' }, h('summary', { class: 'small' }, t('cl.connDetails')), h('pre', { class: 'mono small' }, home.details)) : null,
+    h('div', { class: 'actions' }, h('button', { class: 'btn small', type: 'button', id: 'btnRetrySearch', onclick: () => liveFind(home.q, draw) }, t('act.retry'))));
   // found
   const open = async (key) => {
     const rec = await decryptRecord(home.cipher, key, home.id);
     if (!rec) return false;
-    pending = { id: home.id, cipher: home.cipher, rec, secret: normSecret(key) };
+    pending = { id: home.id, cipher: home.cipher, rec, secret: normSecret(key), saved: home.saved };
+    recentAdd(home.sku || home.id);                                                       // remembered on this device only after the right key opened the project
     location.hash = '#client/' + home.id; return true;
   };
   return h('div', { class: 'result found' },
-    h('div', { class: 'found-head' }, h('span', { class: 'okdot' }, icon('check')), h('div', {}, h('strong', {}, t('home.found')), h('div', { class: 'muted small' }, home.sku ? t('home.foundSku', { sku: home.sku, id: home.id }) : t('home.foundId', { id: home.id })))),
+    h('div', { class: 'found-head' }, h('span', { class: 'okdot' }, icon('check')), h('div', {}, h('strong', {}, t('home.found')), h('div', { class: 'muted small' }, home.sku ? t('home.foundSku', { sku: home.sku, id: home.id }) : t('home.foundId', { id: home.id })),
+      home.saved ? h('div', { class: 'muted small', id: 'clSavedNote' }, t('cl.savedCopy', { t: fmtDateTime(new Date(home.saved).toISOString()) })) : home.via === 'pages' ? h('div', { class: 'muted small', id: 'clViaNote' }, t('cl.viaPages')) : null)),
     keyForm(home, open, draw));
 }
 
@@ -96,7 +136,7 @@ function renderHome(token) {
     slot.replaceChildren(...(contacts.length ? [h('section', { class: 'card contact' }, h('div', {}, h('strong', {}, t('cl.help')), h('div', { class: 'muted small' }, brand.address || brandName())), h('div', { class: 'actions' }, contacts))] : []));
   };
   fillContact();
-  onBrand = () => { if (token !== routeToken) return; fillContact(); if (home.st === 'none') draw(); };
+  onBrand = () => { if (token !== routeToken) return; fillContact(); if (home.st === 'none' || portalPause()) draw(); };
   mount(h('div', { class: 'stack home' },
     h('section', { class: 'card homehero' },
       h('p', { class: 'eyebrow' }, t('home.eyebrow')),

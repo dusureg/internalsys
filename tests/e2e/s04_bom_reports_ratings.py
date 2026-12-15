@@ -80,7 +80,7 @@ def run(S):
     r.check('BOM list reloads from the repository (3 lines, names kept)', pg.locator('.bomrow').count() == 3 and pg.locator('.bomrow input[placeholder="Item name"]').first.input_value() == '18mm white board')
 
     # ================= finance report =================
-    pg.click('#adminNav a[data-route=reports]'); pg.wait_for_selector('#rpPaper')
+    pg.evaluate("location.hash = '#reports/finance'"); pg.wait_for_selector('#rpPaper')
     txt = paper(pg)
     r.check('reports page: finance report is the default, dated, with the DUSUR logo', 'Finance report' in txt and 'DUSUR' in pg.inner_text('.rp-head') and pg.locator('.rp-logo .rp-mark svg').count() == 1 and fmtday(0) in pg.inner_text('.rp-foot'), pg.inner_text('.rp-head'))
     r.check('finance KPIs: revenue 50,000 / collected 20,000 / remaining 30,000 / COGS 37,660 / gross 12,340 / net 9,340', all(money_in(txt, n) for n in (50000, 20000, 30000, 37660, 12340, 9340)), txt[:900])
@@ -120,7 +120,7 @@ def run(S):
     r.check('LibreOffice opens the workbook and renders it (charts included)', soffice.returncode == 0)
 
     # ================= BOM report =================
-    pg.select_option('#rpType', 'bom')
+    open_report(pg, 'bom')
     txt = paper(pg)
     r.check('BOM report: items, codes, totals (19,260), categories', all(x in txt for x in ('BRD-18W', '18mm white board', 'Soft-close hinge', 'Boards and panels', 'Hardware')) and money_in(txt, 19260) and 'BOM list' in txt, txt[:600])
     r.check('BOM report: one table per project, category summary and a consolidated purchasing list', pg.locator('#rpPaper .rp-tbl').count() == 4 and 'Consolidated materials' in txt)
@@ -163,7 +163,7 @@ def run(S):
     b = json.loads(mock.text('data/public/brand.json'))
     r.check('company profile published as plain public brand.json (phone, WhatsApp, email, website, logo)', b['phone'] == '+20 100 000 1111' and b['whatsapp'] == '201001234567' and b['email'] == 'info@dusur.example' and b['website'] == 'https://dusur.example' and b['logo'].startswith('data:image/png;base64,') and b['rating'] is True, str(b)[:300])
     r.check('brand.json holds nothing private; the report footer text stays in encrypted settings', set(b) == {'name', 'tagline', 'phone', 'whatsapp', 'email', 'website', 'address', 'logo', 'rating', 'inbox', 'look'} and 'CR 12345' not in mock.text('data/private/settings.json') and 'CR 12345' not in mock.text('data/public/brand.json'))
-    pg.click('#adminNav a[data-route=reports]'); pg.wait_for_selector('#rpPaper')
+    pg.evaluate("location.hash = '#reports/finance'"); pg.wait_for_selector('#rpPaper')
     pg.select_option('#rpType', 'finance')
     r.check('uploaded logo and the footer text now appear on the report', pg.locator('.rp-logoimg').count() == 1 and 'CR 12345' in pg.inner_text('.rp-foot') and '+20 100 000 1111' in pg.inner_text('.rp-foot'))
     _, fx = download_xlsx(pg, 'finance2'); wb = load_workbook(fx)
@@ -240,7 +240,7 @@ def run(S):
     r.check('editor shows the rating read-only', '9/10' in pg.inner_text('main') and comment in pg.inner_text('main'))
 
     # ================= satisfaction report with data =================
-    pg.click('#adminNav a[data-route=reports]'); pg.wait_for_selector('#rpPaper'); pg.select_option('#rpType', 'satisfaction')
+    pg.evaluate("location.hash = '#reports/satisfaction'"); pg.wait_for_selector('#rpPaper'); pg.select_option('#rpType', 'satisfaction')
     txt = paper(pg)
     r.check('satisfaction report: 1 rated project, average 9, response rate 100%, comment in the table', 'Customer satisfaction report' in txt and '100%' in txt and comment in txt and S.skus[0] in txt, txt[:700])
     caps = pg.locator('#rpPaper figure.rp-chart figcaption').all_inner_texts()

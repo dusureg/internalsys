@@ -143,6 +143,9 @@ Fake.mode = 'ok'
 q = run(dst, '--mode', 'google'); g = open(f'{dst}/assets/js/guard.js').read()
 check("--mode google restores the default: FONTS='google', Google addresses back in both CSPs, generated fonts.css removed", q.returncode == 0 and "var FONTS='google'" in g and all('fonts.googleapis.com' in open(f'{dst}/{pg}').read() and 'fonts.gstatic.com' in open(f'{dst}/{pg}').read() for pg in pages(dst)) and not os.path.isfile(f'{dst}/assets/css/fonts.css'), q.stdout + q.stderr)
 check('after switching back the project passes tools/check.py', checker(dst).returncode == 0)
+import re as _re
+_conn = {pg: (_re.search(r'connect-src ([^;]+)', open(f'{dst}/{pg}').read()) or [None, ''])[1] for pg in pages(dst)}
+check('back in Google mode the admin page may read the font files (connect-src, for saved pictures) and the client page still may not', all(('fonts.gstatic.com' in c) == pg.startswith('admin') for pg, c in _conn.items()), str(_conn))
 q = run(dst, '--mode', 'none'); g = open(f'{dst}/assets/js/guard.js').read()
 check("--mode none: FONTS='none' and no Google address in the CSPs", q.returncode == 0 and "var FONTS='none'" in g and all('fonts.googleapis.com' not in open(f'{dst}/{pg}').read() for pg in pages(dst)))
 check('and the project still passes tools/check.py', checker(dst).returncode == 0)

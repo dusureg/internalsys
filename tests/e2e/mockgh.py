@@ -27,6 +27,17 @@ def make_png(w=64, h=48, rgb=(200, 120, 40)):
 PNG = make_png()
 
 
+def make_jpeg(w=640, h=480, tint=0):
+    import io
+    from PIL import Image
+    im = Image.new('RGB', (w, h))
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            px[x, y] = ((x * 255 // w + tint) % 256, (y * 255 // h) % 256, (160 + tint * 3) % 256)
+    out = io.BytesIO(); im.save(out, 'JPEG', quality=80); return out.getvalue()
+
+
 class Mock:
     def __init__(self, shim=None):
         if CRYPTOJS_FILE:
@@ -41,6 +52,8 @@ class Mock:
         self.fail_next_put = None   # status code to return for the next PUT
         self.fonts = 'ok'    # Google Fonts: 'ok' (answer), 'hold' (never answer until release_fonts()), 'fail' (blocked network)
         self.held = []       # font requests being held
+        self.online = 'ok'   # the two picture search sites (Wikimedia Commons, Openverse): 'ok' | 'limit' (answers 429) | 'fail' (blocked network) | 'empty' (finds nothing)
+        self.jpeg = None     # one JPEG made on first use
         self.n_commits = 0   # Git Data API (used by the key change): every change makes a new commit, and a snapshot of all files is kept per commit
         self.head = self._new_head()
         self.snaps = {self.head: {}}
@@ -49,6 +62,8 @@ class Mock:
         self.gitcommits = {} # sha -> {'tree': sha, 'parents': [...], 'message': str}
         # the company inbox (a Google Apps Script web app): mode 'ok' | 'offline' (no connection) | 'nocors' (stores it, but the page may not read the answer) | 'error' (answers 500)
         self.gh_down = False         # api.github.com cannot be reached
+        self.pages_data = True       # GitHub Pages also serves the published data files of the repository (data/...), like the real thing
+        self.pages_stale = {}        # data file -> older bytes the Pages copy still serves (a publish the Pages build has not caught up with)
         self.rate_left = 57          # what GitHub's rate-limit answer says is left
         self.head_fail = set()       # site files (relative to the site root) that answer 404 when asked with HEAD only (what the troubleshooter does)
         self.inbox = {'mode': 'ok', 'rows': [], 'key': 'inbox-key-0123456789abcdef', 'requests': 0}
@@ -117,6 +132,11 @@ class Mock:
                     return route.fulfill(status=404, content_type='text/plain', body='', headers=CORS)
                 if rel in self.virtual:
                     return route.fulfill(status=200, content_type='application/javascript', body=self.virtual[rel], headers=CORS)
+                if rel and rel.startswith('data/') and self.pages_data:
+                    body = self.pages_stale.get(rel) if rel in self.pages_stale else (self.files[rel]['b'] if rel in self.files else None)
+                    if body is None:
+                        return route.fulfill(status=404, content_type='text/plain', body='404', headers=CORS)
+                    return route.fulfill(status=200, content_type='application/json', body=body, headers=CORS)
                 path = self.site_file(rel) if rel is not None else None
                 if not path:
                     return route.fulfill(status=404, content_type='text/plain', body='404', headers=CORS)
@@ -136,10 +156,22 @@ class Mock:
                 if self.fonts == 'hold':
                     self.held.append(route); return
                 if u.netloc == 'fonts.googleapis.com':
-                    css = ''.join(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(https://fonts.gstatic.com/s/standin/{w}.ttf) format('truetype');unicode-range:U+0000-00FF,U+0600-06FF}}"
-                                  for fam in ('IBM Plex Sans', 'IBM Plex Sans Arabic') for w in (400, 700))
+                    fams = [q.split(':')[0] for q in parse_qs(u.query).get('family', [])] or ['IBM Plex Sans', 'IBM Plex Sans Arabic']       # the families the page asked for (4.10)
+                    css = ''
+                    for fam in fams:
+                        slug = re.sub(r'[^a-z0-9]+', '', fam.lower())
+                        for w in (400, 700):
+                            if fam.startswith('DsTestFace'):                    # a font with two letter ranges, like the real ones (latin file = a real serif face, arabic file = the stand-in)
+                                for rng, src in (('U+0000-00FF', f'/s/testface/{w}.ttf'), ('U+0600-06FF', f'/s/standin/{w}.ttf')):
+                                    css += f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(https://fonts.gstatic.com{src}) format('truetype');unicode-range:{rng}}}"
+                                continue
+                            src = f'/s/standin/{w}.ttf' if fam.startswith('IBM Plex') else f'/s/standin/{slug}/{w}.ttf'
+                            css += f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(https://fonts.gstatic.com{src}) format('truetype');unicode-range:U+0000-00FF,U+0600-06FF}}"
                     return route.fulfill(status=200, content_type='text/css', body=css, headers=CORS)
-                return route.fulfill(status=200, content_type='font/ttf', body=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'standin-font.ttf'), 'rb').read(), headers=CORS)
+                fx = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'testface.ttf' if u.path.startswith('/s/testface/') else 'standin-font.ttf')
+                return route.fulfill(status=200, content_type='font/ttf', body=open(fx, 'rb').read(), headers=CORS)
+            if u.netloc in ('commons.wikimedia.org', 'upload.wikimedia.org', 'api.openverse.org'):
+                return self.online_site(route, u)
             if u.netloc == 'images.example.com':
                 return route.fulfill(status=200, content_type='image/png', body=PNG, headers=CORS)
             if u.netloc == 'raw.githubusercontent.com':
@@ -156,6 +188,48 @@ class Mock:
                 return self.apps_script(route, req, m)
             return route.abort()
         return handle
+
+    def online_site(self, route, u):
+        """Wikimedia Commons (api.php search), its picture server, and Openverse (search + its own thumbnails). Page 1 of a search has 3 pictures and a "continue"; page 2 has 2."""
+        if self.online == 'fail':
+            return route.abort()
+        if self.online == 'limit':
+            return route.fulfill(status=429, content_type='application/json', body='{"detail":"throttled"}', headers=CORS)
+        if self.jpeg is None:
+            self.jpeg = make_jpeg()
+        q = parse_qs(u.query)
+        if u.netloc == 'upload.wikimedia.org' or (u.netloc == 'api.openverse.org' and u.path.endswith('/thumb/')):
+            if 'broken' in u.path or 'ovbad' in u.path:
+                return route.fulfill(status=200, content_type='text/html', body='<html>not a picture</html>', headers=CORS)
+            return route.fulfill(status=200, content_type='image/jpeg', body=self.jpeg, headers=CORS)
+        if u.netloc == 'commons.wikimedia.org':
+            off = int((q.get('gsroffset') or ['0'])[0]); term = (q.get('gsrsearch') or [''])[0]
+            if self.online == 'empty' or 'nothingfound' in term:
+                return route.fulfill(status=200, content_type='application/json', body='{"batchcomplete":""}', headers=CORS)
+            n = 3 if off == 0 else 2
+            pages = {}
+            for i in range(n):
+                k = off + i + 1; nm = f'Oak_kitchen_{k}.jpg'
+                pages[str(100 + k)] = {'pageid': 100 + k, 'title': 'File:' + nm.replace('_', ' '), 'index': k, 'imageinfo': [{
+                    'thumburl': f'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/{nm}/1280px-{nm}', 'url': f'https://upload.wikimedia.org/wikipedia/commons/a/ab/{nm}', 'mime': 'image/jpeg', 'width': 3000, 'height': 2000,
+                    'descriptionurl': 'https://commons.wikimedia.org/wiki/File:' + nm, 'extmetadata': {
+                        'ObjectName': {'value': f'Oak kitchen {k}'}, 'Artist': {'value': '<a href="//commons.wikimedia.org/wiki/User:Jane">Jane <b>Doe</b></a>'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]}
+            if off == 0:                                   # one result is an SVG: it must be left out (not a photograph the page can resize)
+                pages['999'] = {'pageid': 999, 'title': 'File:Plan.svg', 'index': 9, 'imageinfo': [{'url': 'https://upload.wikimedia.org/x/Plan.svg', 'mime': 'image/svg+xml', 'extmetadata': {}}]}
+            body = {'batchcomplete': '', 'query': {'pages': pages}}
+            if off == 0:
+                body['continue'] = {'gsroffset': 3, 'continue': 'gsroffset||'}
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers=CORS)
+        page = int((q.get('page') or ['1'])[0]); term = (q.get('q') or [''])[0]
+        if self.online == 'empty' or 'nothingfound' in term:
+            return route.fulfill(status=200, content_type='application/json', body='{"result_count":0,"page_count":0,"results":[]}', headers=CORS)
+        res = []
+        for i in range(2):
+            k = (page - 1) * 2 + i + 1
+            res.append({'id': f'ov{k:04d}', 'title': f'Walnut cabinet {k}', 'creator': 'A. Maker', 'license': 'by', 'license_version': '4.0', 'thumbnail': f'https://api.openverse.org/v1/images/ov{k:04d}/thumb/',
+                        'url': 'https://blocked.example.org/walnut.jpg' if i == 0 else f'https://upload.wikimedia.org/wikipedia/commons/a/ab/Walnut_{k}.jpg', 'foreign_landing_url': f'https://www.flickr.com/photos/x/{k}'})
+        res.append({'id': 'ovbad', 'title': 'Broken one', 'creator': '', 'license': 'cc0', 'license_version': '1.0', 'thumbnail': 'https://api.openverse.org/v1/images/ovbad/thumb/', 'url': 'https://upload.wikimedia.org/broken/x.jpg', 'foreign_landing_url': 'javascript:alert(1)'})
+        return route.fulfill(status=200, content_type='application/json', body=json.dumps({'result_count': 5, 'page_count': 2, 'results': res}), headers=CORS)
 
     def apps_script(self, route, req, m):
         box = self.inbox; box['requests'] += 1

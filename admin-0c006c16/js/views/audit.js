@@ -17,7 +17,7 @@ const AUD_TONE = { create: 'done', update: 'progress', delete: 'late', block: 'l
 const audMonthLabel = (k) => { const [y, m] = k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }); };
 
 async function renderAudit(token, ref) {
-  mount(notice(t('aud.loading'), t('aud.loadingSub'), 'info', { spinner: true }));
+  mount(notice(t('aud.loading'), t('aud.loadingSub'), 'info', { spinner: true, skel: 'table' }));
   let months = [], data = null;
   try {
     months = await auditMonths();

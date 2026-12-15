@@ -380,6 +380,13 @@ Object.assign(window.__I18N.en, {
   "set.business": "Business defaults",
   "set.code": "Code",
   "set.codeHint": "2–5 letters or digits, used in SKUs (e.g. KIT). Fixed after saving.",
+  "set.secClient": "Client portal",
+  "set.secClientHint": "What your clients see on their page: the company profile, the look of the page, and where ratings arrive. This part is public.",
+  "set.secSystem": "This system",
+  "set.secSystemHint": "Private: the look of this system, the colours of printed documents, labels, business defaults, codes, the contract and the project types.",
+  "acA.paused": "Access paused",
+  "acA.stopped": "Access stopped",
+  "acA.portalOn": "The client portal is paused: clients see your note instead of their projects.",
   "set.company": "Company profile",
   "set.companyHint": "These details are published on the client site (name, contacts, logo). Do not enter anything private here.",
   "set.currency": "Currency",
@@ -412,6 +419,13 @@ Object.assign(window.__I18N.en, {
   "set.removeType": "Remove type",
   "set.resetConfirm": "Reset all project types to the defaults?",
   "set.resetTypes": "Reset to defaults",
+  "set.tabs": "Groups of settings",
+  "set.tab.company": "Company & portal",
+  "set.tab.look": "Look",
+  "set.tab.papers": "Papers & labels",
+  "set.tab.business": "Business & codes",
+  "set.tab.data": "Data & device",
+  "set.tab.all": "All",
   "set.save": "Save settings",
   "set.saved": "Settings saved.",
   "set.tagline": "Tagline (optional)",
@@ -468,6 +482,7 @@ Object.assign(window.__I18N.en, {
   "pg.waMsg": "Hello {name}, update on {project} ({sku}): {pct} complete. Follow it here: {link}",
   "pg.noProjects": "This client has no projects yet.",
   "ph.camera": "Take a photo",
+  "ph.online": "Add from the internet",
   "set.contract": "Contract",
   "set.contractHint": "Used for the printable contract of every client. This part stays private: it is encrypted with your other settings and is never published to the client site.",
   "set.badWarranty": "The default warranty must be a whole number from 0 to 120 months.",
@@ -1181,6 +1196,7 @@ Object.assign(window.__I18N.en, {
   "nav.account": "My account",
   "nav.audit": "History",
   "nav.doctor": "Troubleshooter",
+  "nav.versions": "Versions",
   "nav.finance": "Finance",
   "nav.g.admin": "Administration",
   "nav.g.money": "Money",
@@ -1555,22 +1571,19 @@ Object.assign(window.__I18N.en, {
 
 // ---- v4.5 look, paper and settings file
 Object.assign(window.__I18N.en, {
-  "look.title": "Look and print",
-  "look.intro": "Choose the fonts and the accent colour of both sites (this one and the clients' page), and the paper that reports and contracts are printed on. The fonts and the colour are published with the company profile.",
   "look.noGoogle": "This site loads its own copy of the fonts (or none), so only the standard fonts are shown. The choice is saved and takes effect when the site uses Google Fonts.",
   "look.fontEn": "English font",
   "look.fontAr": "Arabic font",
   "look.system": "Device font",
   "look.sampleEn": "The quick brown fox jumps over the lazy dog · 0123456789",
   "look.sampleAr": "نص تجريبي لعرض الخط العربي · ٠١٢٣٤٥٦٧٨٩",
-  "look.accent": "Accent colour",
-  "look.accentHint": "Used for links, highlights and the main buttons. The colour is lightened or darkened where needed so text in it stays easy to read in both themes.",
-  "look.accentClear": "Use the standard colour",
-  "look.standardColour": "The standard blue is used.",
   "look.darkTheme": "Dark theme",
   "look.lightTheme": "Light theme",
   "look.adjusted": "adjusted for readability",
-  "look.button": "Main button",
+  "look.toneFill": "Buttons and tabs: exactly {c}, with {ink} text",
+  "look.toneText": "Links and coloured text: {c}",
+  "look.black": "black",
+  "look.white": "white",
   "look.paperLabel": "Paper size",
   "look.paperHint": "Reports and contracts are laid out and saved as PDF on this paper (the page rules are written when you open or print a report).",
   "look.paper.A4": "A4 (210 × 297 mm)",
@@ -1578,7 +1591,7 @@ Object.assign(window.__I18N.en, {
   "look.paper.Letter": "Letter (8.5 × 11 in)",
   "look.paper.Legal": "Legal (8.5 × 14 in)",
   "cfg.title": "Settings file",
-  "cfg.intro": "Save the company profile, business defaults, contract wording, internal codes, fonts, colour and paper size in one file, or load them from such a file (a second branch, a new installation). The file never holds a password, token or key.",
+  "cfg.intro": "Save the company profile, business defaults, contract wording, internal codes, theme, fonts, colours and paper size in one file, or load them from such a file (a second branch, a new installation). The file never holds a password, token or key.",
   "cfg.export": "Download settings file",
   "cfg.import": "Load settings from a file",
   "cfg.exported": "Settings file downloaded.",
@@ -1592,6 +1605,9 @@ Object.assign(window.__I18N.en, {
   "cfg.sec.contract": "contract wording",
   "cfg.sec.codes": "internal codes",
   "cfg.sec.look": "look and paper",
+  "cfg.sec.systemLook": "this system's look",
+  "cfg.sec.loadFx": "this system's loading screen",
+  "cfg.sec.docLook": "document colours",
 });
 
 // ---- v4.5 report as a picture
@@ -1601,6 +1617,7 @@ Object.assign(window.__I18N.en, {
   "rp.pngFail": "The picture could not be made: {m}",
   "img.fail": "This browser could not draw the page as a picture. Use Print and choose Save as PDF instead.",
   "img.tainted": "This browser does not let the page save the picture it drew. Use Print and choose Save as PDF instead.",
+  "img.fontsMissing": "The picture could not use the font {f} (the font file could not be read, are you online?), so it uses a font of this device.",
 });
 
 // ---- v4.5 share
@@ -1618,7 +1635,7 @@ Object.assign(window.__I18N.en, {
 
 // ---- v4.5 accent colour check
 Object.assign(window.__I18N.en, {
-  "look.badAccent": "The accent colour must look like #2563eb (six letters or digits after #), or be left empty.",
+  "look.badAccent": "A colour must look like #2563eb (six letters or digits after #), or be left empty.",
 });
 
 // ---- v4.5 WhatsApp link that can be changed
@@ -2260,7 +2277,20 @@ Object.assign(window.__I18N.en, {
   "rp.col.payHourly": "Worked-out hourly rate",
   // ---- v4.8 Production menu and on-demand code
   "nav.g.prod": "Production",
-  "nav.labels": "Labels & receipts",
   "lazy.fail": "Part of this screen could not be loaded ({f}). Check the connection and try again.",
   "lk.moreKinds": "Labels for parts, inventory, shipments and receipts",
+  // ---- v4.10 sections made of several screens
+  "nav.documents": "Documents",
+  "nav.finReports": "Financial reports",
+  "sec.documents": "Documents",
+  "sec.finance": "Finance",
+  "sec.labels": "Labels & receipts",
+  "sec.reports": "Reports",
+  "sec.service": "Service papers",
+  "sec.collections": "Collections",
+  "sec.finReports": "Financial reports",
+  "aud.area.service": "Service papers",
+  "sec.invoices": "Invoices",
+  "aud.area.invoices": "Invoices",
+  "rp.type.invoices": "Invoices register",
 });

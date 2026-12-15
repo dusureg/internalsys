@@ -53,7 +53,7 @@ async function renderLabelHub(token, kindArg) {
   const kind = kinds.includes(kindArg) ? kindArg : kinds.includes(lkS.kind) ? lkS.kind : kinds[0];
   if (lkS.kind !== kind) { lkS.q = ''; lkS.group = ''; lkS.kind = kind; }
   if (!lkS.rc) lkS.rc = lkDefaultRc();
-  mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true }));
+  mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' }));
   try { await lkLoad(kind, lkS.rc); if (kind === 'receipt') lkS.rc.rows = lkReceiptRows(lkS.rc); } catch (e) {
     if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] }));
     return;
@@ -84,7 +84,7 @@ function drawLabelHub(kinds, kind) {
     requestAnimationFrame(() => {
       const tight = rc ? 0 : lkFitAll(sheet);
       const dim = rc ? t('lk.paper.' + d.size) : nf(w, { maximumFractionDigits: 1 }) + ' × ' + nf(hh, { maximumFractionDigits: 1 }) + ' mm';
-      count.textContent = (sample ? t('lk.sample') + ' ' : '') + t(rc ? 'lk.countRc' : 'lk.count', { n: nf(sample ? 0 : total), size: dim }) + (total > nodes.length && !sample ? ' ' + t('lbl.capped', { n: nf(LABEL_MAX) }) : '') + (tight ? ' ' + t('lbl.tight') : '');
+      count.textContent = (sample ? t('lk.sample') + ' ' : '') + t(rc ? 'lk.countRc' : 'lk.count', { n: nf(sample ? 0 : total), size: dim }) + (total > nodes.length && !sample ? ' ' + t('lbl.capped', { n: nf(LABEL_MAX) }) : '') + (tight ? ' ' + t('lbl.tight') : '') + (sample || !sheet.querySelector('[data-qr-note]') ? '' : ' ' + t('lk.qr.fallback', { n: nf(sheet.querySelectorAll('[data-qr-note]').length) }));
       for (const id of ['lkPrint', 'lkPng']) { const b = document.getElementById(id); if (b) b.disabled = sample; }
     });
   };
@@ -99,6 +99,7 @@ function drawLabelHub(kinds, kind) {
   };
   const drawNote = () => { const n = document.getElementById('lkPicked'); if (n) n.textContent = t('lk.picked', { n: nf(rowsNow().filter((r) => sel.has(r.key)).length) }); };
   const redraw = () => { drawList(); drawNote(); drawSheet(); };
+  if (rc) layoutFn = drawSheet;                                                                                  // the receipt's size on the screen follows the window width
 
   /* the picker */
   const search = h('input', { id: 'lkSearch', type: 'search', 'aria-label': t('lk.search'), placeholder: t('lk.search'), value: lkS.q, autocomplete: 'off', oninput: (e) => { lkS.q = e.target.value; drawList(); } });
@@ -178,7 +179,7 @@ function drawLabelHub(kinds, kind) {
 
   const tabs = h('div', { class: 'tabs rp-noprint', role: 'tablist', 'aria-label': t('lk.title') }, kinds.map((k) => h('a', { class: 'tab pill', id: 'lkTab-' + k, role: 'tab', 'aria-selected': String(k === kind), href: '#labels/' + k }, t('lk.k.' + k))));
   const head = h('div', { class: 'page-head rp-noprint' }, h('div', {}, h('h1', {}, t('lk.title'))), encBadge());
-  mount(h('section', { class: 'stack rp-page lk-screen' }, head, tabs, h('p', { class: 'hint rp-noprint' }, t('lk.intro')), scanCard, picker, options, designer, actions, count, h('div', { class: 'lk-area lbl-area' }, sheet)));
+  mount(h('section', { class: 'stack rp-page lk-screen' }, head, sectionTabs('documents', 'labels'), tabs, h('p', { class: 'hint rp-noprint' }, t('lk.intro')), scanCard, picker, options, designer, actions, count, h('div', { class: 'lk-area lbl-area' }, sheet)));
   redraw();
 }
 
@@ -210,6 +211,8 @@ function lkDesignerEl(kind, d, drawSheet, canSave, reset) {
     chk2();
   };
   const tokens = rc ? ['brand', 'date', 'code', 'title', 'party', 'amount', 'project', 'cat'] : ['brand', 'date', 'code'].concat(LK_FIELDS[kind].filter((f) => !LK_SPECIAL.has(f) && f !== 'date' && f !== 'code'));
+  const qrText = h('input', { id: 'lkQrText', type: 'text', maxlength: 200, dir: 'auto', value: d.qrText, hidden: d.qrMode === 'code', 'aria-label': t('lk.qr.text'), placeholder: t('lk.qr.ph'), oninput: (e) => { d.qrText = e.target.value; drawSheet(); } });
+  const qrHint = h('p', { class: 'hint', hidden: d.qrMode === 'code' }, t('lk.qr.hint', { list: tokens.map((x) => '{' + x + '}').join(' '), max: nf(QR_MAX_BYTES) }));
   const slogan = h('input', { id: 'lkSlogan', maxlength: 40, dir: 'ltr', value: d.slogan, 'aria-label': t('lbl.slogan'), oninput: (e) => { d.slogan = e.target.value; drawSheet(); } });
   const saveBtn = h('button', { class: 'btn primary', type: 'button', id: 'lkSave', onclick: async () => {
     saveBtn.disabled = true;
@@ -222,6 +225,9 @@ function lkDesignerEl(kind, d, drawSheet, canSave, reset) {
       fld('lk.border', selectEl(LK_BORDERS.map((b) => [b, t('lk.border.' + b)]), d.border, (v) => { d.border = v; drawSheet(); }, 'lkBorder'))),
     rc ? null : fld('lbl.slogan', slogan, 'lbl.sloganHint'),
     h('fieldset', { class: 'lbl-fields' }, h('legend', {}, t('lbl.fields')), elist, flist, ordered ? h('p', { class: 'hint' }, t('lk.orderHint')) : null),
+    fields.includes('qr') ? h('fieldset', { class: 'lbl-fields', id: 'lkQrBox' }, h('legend', {}, t('lk.qr.title')),
+      fld('lk.qr.mode', selectEl(LK_QR_MODES.map((m) => [m, t('lk.qr.m.' + m)]), d.qrMode, (v) => { d.qrMode = v; qrText.hidden = v === 'code'; qrHint.hidden = v === 'code'; drawSheet(); }, 'lkQrMode')),
+      qrText, qrHint) : null,
     h('fieldset', { class: 'lbl-fields' }, h('legend', {}, t('lk.extra')), xlist, h('button', { class: 'btn small', type: 'button', id: 'lkXAdd', onclick: () => { if (d.extra.length >= LK_EXTRA_MAX) return toast(t('lk.extraMax', { n: nf(LK_EXTRA_MAX) }), 'bad'); d.extra.push({ text: '', b: false, i: false, size: 'm', align: 'start' }); paint(); const x = document.getElementById('lkX-' + (d.extra.length - 1)); if (x) x.focus(); } }, t('lk.extraAdd')),
       h('p', { class: 'hint' }, t('lk.tokens', { list: tokens.map((x) => '{' + x + '}').join(' ') }))),
     h('div', { class: 'actions' }, canSave ? saveBtn : h('span', { class: 'hint' }, t('lk.saveNo')), h('button', { class: 'btn', type: 'button', id: 'lkReset', onclick: reset }, t('lk.reset')))].filter(Boolean));          // append(null) would print the word null

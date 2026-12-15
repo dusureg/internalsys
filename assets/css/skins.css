@@ -1,0 +1,122 @@
+/* assets/css/skins.css  -  structure and details of the named themes: the menu as a side column, an icon rail or a top bar; the dashboard as cards, a Bento grid, a dense grid or a list;
+   and the finishing touches of each theme (glass, soft extrusion, hard shadows, uppercase labels...). Colours, corner radius (--rk), border width (--bw), density (--dn) and
+   shadow come from the variables that assets/js/core/look.js writes, so a rule here only has to say how things are arranged. Read on demand, only when a theme is in use.
+   Keys: html[data-skin] (the theme), html[data-nav], html[data-dash], html[data-ics] (icon style), html[data-icz] (icon size). Letter spacing and capitals are never used on Arabic (they break the joined letters). */
+
+/* ------------------------------------------------------------- icons: style (line weight) and size, for every icon of the page */
+html[data-ics=bold] .ico svg{stroke-width:2.8}
+html[data-ics=soft] .ico svg{stroke-width:1.5}
+html[data-icz=sm] .ico svg{width:12px;height:12px}
+html[data-icz=lg] .ico svg{width:18px;height:18px}
+html[data-icz=sm] .side a[data-route] .ico svg{width:15px;height:15px}
+html[data-icz=lg] .side a[data-route] .ico svg{width:23px;height:23px}
+html[data-icz=lg] .side a[data-route]{min-height:46px}
+
+/* ------------------------------------------------------------- menu: icon rail (wide screens; phones keep the drawer) */
+@media (min-width:900px){
+  html[data-nav=rail] .shell.hasnav{grid-template-columns:72px minmax(0,1fr)}
+  html[data-nav=rail] .side{padding:12px 8px;align-items:center;gap:10px}
+  html[data-nav=rail] .navlinks{display:grid;gap:4px;justify-items:center}
+  html[data-nav=rail] .navgroup{display:grid;gap:4px;justify-items:center}
+  html[data-nav=rail] .navgroup+.navgroup{border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+  html[data-nav=rail] .navhead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  html[data-nav=rail] .side a[data-route]{position:relative;justify-content:center;width:48px;min-height:48px;padding:0}
+  html[data-nav=rail] .side a[data-route] .navtx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  html[data-nav=rail] .side .navbadge{position:absolute;top:2px;inset-inline-end:2px;min-width:18px;padding:0 4px;font-size:11px;line-height:18px;text-align:center}
+  html[data-nav=rail] .navuser{padding:4px;justify-content:center;background:transparent;border-color:transparent}
+  html[data-nav=rail] .navuser .navwho{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  html[data-nav=rail] .navlock{min-height:44px;font-size:0;width:48px}
+  html[data-nav=rail] .navlock::before{content:'';width:18px;height:18px;display:block;margin:auto;background:currentColor;-webkit-mask:var(--lock-ico) center/contain no-repeat;mask:var(--lock-ico) center/contain no-repeat}
+  html{--lock-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")}
+}
+
+/* ------------------------------------------------------------- menu: top bar (wide screens) */
+@media (min-width:900px){
+  html[data-nav=top] .shell.hasnav{display:block}
+  html[data-nav=top] .side{position:sticky;top:var(--tb);z-index:25;height:auto;flex-direction:row;align-items:center;gap:12px;overflow-x:auto;overflow-y:hidden;padding:6px clamp(16px,4vw,32px);
+    border-inline-end:0;border-bottom:var(--bw,1px) solid var(--line)}
+  html[data-nav=top] .navlinks{display:flex;gap:4px;flex:1 1 auto;min-width:max-content;align-items:center}
+  html[data-nav=top] .navgroup{display:flex;align-items:center;gap:2px;padding-inline-end:10px;margin-inline-end:6px;border-inline-end:1px solid var(--line)}
+  html[data-nav=top] .navgroup:last-child{border-inline-end:0}
+  html[data-nav=top] .navhead{display:none}
+  html[data-nav=top] .side a[data-route]{white-space:nowrap;min-height:40px;padding-block:6px}
+  html[data-nav=top] .side a[data-route][aria-current=page]{box-shadow:inset 0 -3px 0 var(--accent)}
+  html[data-nav=top] .navuser{order:2;flex:none}
+  html[data-nav=top] .navlock{order:3;flex:none;align-self:center}
+}
+
+/* ------------------------------------------------------------- dashboard: Bento (tiles of different sizes) */
+@media (min-width:900px){
+  html[data-dash=bento] .dash{grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch}
+  html[data-dash=bento] .dash>*{grid-column:1/-1}
+  html[data-dash=bento] .dash>.kpis{display:contents}
+  html[data-dash=bento] .dash>.kpis>.kpi{grid-column:span 3;border:var(--bw,1px) solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:calc(18px*var(--dn,1)) calc(20px*var(--dn,1))}
+  html[data-dash=bento] .dash>.kpis>.kpi:first-child{grid-column:span 6;background:linear-gradient(135deg,var(--btn-1,var(--accent-2)),var(--btn-2,var(--accent-2)));color:var(--btn-fg,#fff);border-color:transparent}
+  html[data-dash=bento] .dash>.kpis>.kpi:first-child :is(.l,.sub,.v){color:var(--btn-fg,#fff)}
+  html[data-dash=bento] .dash>.dc-half{grid-column:span 6}
+  html[data-dash=bento] .dash>.dc-wide{grid-column:1/-1}
+}
+/* ------------------------------------------------------------- dashboard: dense (compact figures, rows instead of tiles) */
+html[data-dash=dense] .dash>.kpis .kpi{padding:calc(8px*var(--dn,1)) calc(12px*var(--dn,1))}
+html[data-dash=dense] .dash>.kpis .kpi .v{font-size:17px}
+html[data-dash=dense] .dash .list{gap:4px}
+html[data-dash=dense] .dash .list .item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:6px 12px}
+html[data-dash=dense] .dash .list .item .link{display:none}
+@media (min-width:1100px){html[data-dash=dense] .dash{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-dash=dense] .dash>*{grid-column:1/-1}html[data-dash=dense] .dash>.dc-half{grid-column:span 1}}
+/* ------------------------------------------------------------- dashboard: list (one column of plain rows) */
+html[data-dash=list] .dash>.kpis{grid-template-columns:1fr}
+html[data-dash=list] .dash>.kpis .kpi{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+html[data-dash=list] .dash>.kpis .kpi .v{margin-top:0}
+html[data-dash=list] .dash .list .item{background:transparent;border-width:0 0 1px;border-radius:0;padding-inline:0}
+
+/* ------------------------------------------------------------- finishing touches of each theme */
+/* flat buttons: no gradient */
+html:is([data-skin=minimal],[data-skin=swiss],[data-skin=neobrutal],[data-skin=fluent],[data-skin=apple],[data-skin=darkent],[data-skin=datadense],[data-skin=corporate],[data-skin=scandi]) :is(.btn.primary,button.primary){background:var(--btn-1)}
+/* capitals and spacing for the technical themes (never on Arabic) */
+html:not([lang=ar]):is([data-skin=industrial],[data-skin=command],[data-skin=swiss]) :is(h2,h3,.navhead,.kpi .l,.tbl th,.badge){text-transform:uppercase;letter-spacing:.06em}
+html[data-skin=industrial] .card{border-inline-start:4px solid var(--accent)}
+html[data-skin=industrial] h1,html[data-skin=swiss] h1{font-weight:800}
+html[data-skin=swiss] .card{border-width:var(--bw,1px) 0 0;border-top:3px solid var(--text);box-shadow:none}
+html[data-skin=swiss] :is(input,textarea,select,.btn,button){border-color:var(--text)}
+html[data-skin=swiss] .tbl th{border-bottom:2px solid var(--text)}
+html[data-skin=command] .kpi .v,html[data-skin=command] .tbl td{font-family:var(--mono)}
+html[data-skin=command] .side a[data-route][aria-current=page]{box-shadow:0 0 0 1px var(--accent),0 0 14px color-mix(in srgb,var(--accent) 35%,transparent)}
+html[data-skin=datadense] body{font-size:13.5px;line-height:1.45}
+@media (min-width:900px) and (pointer:fine){html[data-skin=datadense] :is(.btn,button,input,select){min-height:34px}}
+
+/* Glassmorphism: translucent panels over a coloured backdrop */
+html[data-skin=glass] body{background:radial-gradient(60vw 50vh at 12% 8%,color-mix(in srgb,var(--btn-1,#4f6df0) 55%,transparent),transparent 70%),radial-gradient(55vw 55vh at 92% 18%,color-mix(in srgb,var(--accent) 35%,transparent),transparent 70%),radial-gradient(60vw 60vh at 60% 100%,var(--glow),transparent 70%),var(--bg);background-attachment:fixed}
+html[data-skin=glass] :is(.card,.topbar,.side,.item,.kpis,.msg,.notice){background:color-mix(in srgb,var(--card) 66%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-color:color-mix(in srgb,var(--text) 16%,transparent)}
+html[data-skin=glass] .kpi{background:transparent}
+@media (max-width:899px){html[data-skin=glass] .side{background:var(--card)}}
+html[data-skin=glass] :is(input,textarea,select){background:color-mix(in srgb,var(--input) 70%,transparent)}
+
+/* Neumorphism: soft extruded surfaces */
+html[data-skin=neumorph] :is(.card,.kpis,.item,.navuser){border-color:transparent;box-shadow:var(--shadow)}
+html[data-skin=neumorph] .kpis{background:transparent;gap:0}
+html[data-skin=neumorph] .kpi{background:transparent}
+html[data-skin=neumorph] :is(.btn,button):not(.primary){border-color:transparent;box-shadow:var(--shadow)}
+html[data-skin=neumorph] :is(.btn,button):not(.primary):active{box-shadow:inset 4px 4px 8px var(--line-2),inset -4px -4px 8px color-mix(in srgb,var(--text) 6%,transparent)}
+html[data-skin=neumorph] :is(input,textarea,select){border-color:transparent;box-shadow:inset 3px 3px 7px var(--line),inset -3px -3px 7px color-mix(in srgb,var(--card-2) 80%,#fff)}
+html[data-skin=neumorph] .side a[data-route][aria-current=page]{box-shadow:inset 3px 3px 7px var(--line-2)}
+
+/* Neo-Brutalism: thick outlines, hard offset shadows */
+html[data-skin=neobrutal] :is(.btn,button){box-shadow:3px 3px 0 var(--line)}
+html[data-skin=neobrutal] :is(.btn,button):active{transform:translate(2px,2px);box-shadow:none}
+html[data-skin=neobrutal] :is(h1,h2,h3){font-weight:800}
+html[data-skin=neobrutal] .kpis{box-shadow:var(--shadow)}
+html[data-skin=neobrutal] .side a[data-route][aria-current=page]{box-shadow:3px 3px 0 var(--line)}
+
+/* Material Design: pill buttons and tabs, elevation */
+html[data-skin=material] :is(.btn,button,.tab){border-radius:99px}
+html[data-skin=material] .side a[data-route]{border-radius:99px}
+
+/* Apple / Premium Minimal and Fluent: translucent bars */
+html:is([data-skin=apple],[data-skin=fluent]) .topbar{background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px)}
+html[data-skin=apple] :is(.btn,button){border-radius:99px}
+html[data-skin=fluent] :is(input,textarea,select):focus{border-bottom:2px solid var(--accent)}
+
+/* Minimalist and Scandinavian: air, no boxes around the small things */
+html[data-skin=minimal] :is(.kpis,.item){border-color:transparent}
+html[data-skin=minimal] .card{box-shadow:none}
+html[data-skin=scandi] h1,html[data-skin=scandi] h2{font-weight:600}

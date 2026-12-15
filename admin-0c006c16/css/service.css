@@ -1,0 +1,35 @@
+/* css/service.css  -  the Service papers screen: the item rows, the signature pads and the printable repair / installation / delivery paper. Read only when the screen is opened (js/lazy.js 'service'). */
+
+/* ---------------- the form ---------------- */
+.sv-line{display:grid;grid-template-columns:minmax(0,2fr) 96px minmax(0,2fr) auto;gap:8px;align-items:center}
+@media (max-width:640px){.sv-line{grid-template-columns:minmax(0,1fr) 84px auto}.sv-line input:nth-child(3){grid-column:1/-1;order:5}}
+.sv-sigs{align-items:start}
+.sv-pad{display:block;width:100%;max-width:520px;height:auto;aspect-ratio:3/1;background:#fff;border:2px dashed var(--line);border-radius:10px;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sv-pad:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.readonly .sv-pad{cursor:default;border-style:solid}
+.sv-area{margin-top:6px}
+
+/* ---------------- the paper ---------------- */
+.sv-paper .rp-titleblock h2{margin-bottom:4px}
+.sv-sub{margin:0 0 8px;font-weight:600;color:var(--ink2)}
+.sv-sec{margin:14px 0;break-inside:avoid}
+.sv-sec h3{margin:0 0 6px;font-size:13.5px;color:var(--navy);padding-inline-start:8px;border-inline-start:4px solid var(--orange);line-height:1.3}
+.sv-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sv-tbl{width:100%;border-collapse:collapse}
+.sv-tbl th{background:var(--thead);color:#fff;text-align:start;padding:6px 8px;font-size:12px}
+.sv-tbl td{padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+.sv-tbl th.n,.sv-tbl td.n{text-align:end;white-space:nowrap}
+.sv-result{margin:0}
+.sv-accept p{margin:0;padding:9px 12px;border:1px solid var(--grid);border-radius:8px;background:#fafaf7;color:var(--ink)}
+.sv-sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:24px 0 12px;break-inside:avoid}
+.sv-sigbox{display:grid;gap:5px;align-content:start}
+.sv-sigbox strong{color:var(--navy)}
+.sv-sigarea{height:88px;border-bottom:1.5px solid var(--ink);display:flex;align-items:flex-end;justify-content:center}
+.sv-sigsvg{display:block;width:100%;max-width:260px;height:100%}
+.sv-signame{font-weight:700}
+.sv-paper .small{font-size:11.5px;color:var(--mute)}
+@media (max-width:560px){.sv-sign{grid-template-columns:minmax(0,1fr)}}
+@media print{
+  .sv-sign{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .sv-paper{font-size:12px}
+}

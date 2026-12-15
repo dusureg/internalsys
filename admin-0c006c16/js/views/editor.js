@@ -46,12 +46,18 @@ async function ensureStore(token) {
   }
   return token === routeToken;
 }
+// the pause / stop card is read on demand (js/lazy.js, group "access")
+async function needAccessUi(token) {
+  try { await lazyLoad('access'); } catch (e) { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); return false; }
+  return token === routeToken;
+}
 async function openEditor(id, token) {
   if (ed && ed.id === id) return renderEditor();
   if (!(await ensureStore(token))) return;
   CUR = store.settings.currency || CUR;
   const it = store.items.find((x) => x.rec.id === id);
   if (!it) return mount(notice(t('ed.notFound'), t('ed.notFoundSub', { id }), 'bad', { actions: [h('a', { class: 'btn', href: '#dashboard' }, t('nav.dashboard'))] }));
+  if (!(await needAccessUi(token))) return;
   ed = newEd(clone(it.rec), it.sha, false);
   renderEditor();
 }
@@ -59,6 +65,7 @@ async function openNew(token) {
   if (ed && ed.isNew) return renderEditor();
   if (!(await ensureStore(token))) return;
   CUR = store.settings.currency || CUR;
+  if (!(await needAccessUi(token))) return;
   ed = newEd(blankClient(), null, true); ed.dirty = true;
   renderEditor();
 }
@@ -74,7 +81,7 @@ function renderEditor() {
         ed.isNew || !rec.projects.length ? null : h('a', { class: 'btn small', id: 'btnToLabels', href: '#labels/' + ed.id + '/' + ed.pi }, t('lbl.open')),
         ed.isNew || !can('audit') ? null : h('a', { class: 'btn small', id: 'btnRecHistory', href: '#audit/' + encodeURIComponent(ed.id), title: t('aud.historyOf') }, t('nav.audit')),
         ed.isNew ? null : h('button', { class: 'btn danger small', type: 'button', id: 'btnDelClient', 'data-edit': 'clients', onclick: deleteClientAction }, t('ed.delClient')))),
-    roWrap(readOnly('clients'), clientCard(), projectsCard()), readOnly('clients') ? null : saveBar()));
+    roWrap(readOnly('clients'), clientCard(), ed.isNew ? null : accessCard(rec), projectsCard()), readOnly('clients') ? null : saveBar()));
   syncSaveBar();
 }
 

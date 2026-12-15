@@ -254,7 +254,7 @@ Contracts            contract-terms.js  normPc(): per-project wording (template 
                      views/contracting.js     #contracting: one line per project (contractRows()), filters, search
                      views/reports/model-ctr.js   #reports/contracts: the same rows as a report
                      views/settings-contract.js   templates card in Settings (add, rename, edit clauses in both languages)
-Labels               label.js           settings.labels (normLabels), Code 128 set B bars (code128Bars), QR code (qrMatrix: byte mode, level M, versions 1 to 3, Reed-Solomon over GF(256))
+Labels               label.js           settings.labels (normLabels), Code 128 set B bars (code128Bars), QR code (qrMatrix: byte mode, level M, versions 1 to 10 in UTF-8 with interleaved blocks, Reed-Solomon over GF(256); qrFits)
                      views/labels.js    #labels/<client>/<n>: the sheet of labels, one @page lbl of exactly the label's size per label
 Files with records   attach.js          sealed files with the master key (data/private/files/<id>.bin), pictures shrunk to JPEG, a 72 px thumbnail kept in the record, brands list
                      views/attach-ui.js the card with the list of files, the picture field of an item, the brand drop-down; pending in memory until the record is saved
@@ -310,3 +310,32 @@ Shared               label.js (eager)        code128Bars(), qrMatrix(), the old 
 | Vault in the repository | Any device with the admin password can unlock, with no server to sync |
 | SKU index hashed | Live search by project number without publishing names or phone numbers |
 | CryptoJS for the snapshot, WebCrypto for the rest | The snapshot format is the original one (kept for compatibility); everything newer uses native AES-GCM |
+
+## The look system, icons and access (4.9)
+
+**One engine for both sites, read on demand.** `assets/js/core/look.js` (eager, small) holds the schema (`LOOK_DEFAULT`, `LOOK_OPT`, `normLook`), the colour maths (`lkRgb`, `lkContrast`, `lkTune`, `lookTones`: it nudges a colour until it reads at 4.6 : 1 on the theme's own surface and under white button text), `applyLook(look)` (writes one `<style id="dsLook">` and the attributes `data-skin`, `data-nav`, `data-dash`, `data-ics`, `data-icz` on `<html>`) and the early cache. The 16 themes (`assets/js/core/skins.js`, palettes and shape tokens) and their rules (`assets/css/skins.css`, one block per theme, driven only by CSS variables and the attributes above) are **not part of the first visit**: `lookLoadSkins()` adds them (and `icons-more.js`, the library of 67 icons) the first time a look that needs them is applied; Classic needs none. `skins.js` also tunes the status colours (done, warning, late) of every palette to 5 : 1 on its surfaces.
+
+```
+Shared (eager)      core/look.js            schema, colour maths, applyLook(), early cache (dsp.look.a | dsp.look.c), the event dsp-look
+Shared (lazy)       core/skins.js           SKINS (palette dark/light, shape, fonts, default menu and dashboard), skinTokens(), skinShape(), skinSurfaces(), skinColours()
+                    core/icons-more.js      ICON_PICK, the extra icons added to ICONS, navIcon(route) (the icon of a menu entry: the person's choice or the default)
+                    css/skins.css           per-theme rules; icon style and size rules; the compact row height only for a mouse on a wide screen
+Admin (lazy "look") views/look-editor.js    lookEditorCard() (theme cards, colour pairs, fonts, radius, density, menu, dashboard, icons, live preview), docLookCard(), lookDraftError()
+                    css/look-editor.css, i18n/look.en|ar.js
+Admin (lazy "access") views/access-ui.js    accessCard(rec) in the client editor, portalAccessCard(b) in Settings
+Client              client/data.js          clientAccess(), the two-route loader; client/search.js shows the pause card; core/brand.js accessClean()/accessLive()/portalPause()
+Documents           <admin>/js/doc-look.js  normDocLook(), docTones(), docLookCss(), applyDocLook(): one <style id="dsDocLook"> sets the paper variables (--blue, --navy, --thead, --orange) that reports, charts, Excel and new labels already read
+Admin (lazy "invoices")  views/invoices.js   the Invoices register: INV-0001 records, one per cost code (V-...), the invoice file sealed in data/private/files/
+Admin (lazy "service")   views/service.js    SRV-0001 service papers with the two signatures drawn as strokes (locked when both signed); css/service.css
+Admin (lazy "versions")  views/versions.js   the Versions screen: VER_LIST (state, number of items) and the texts in i18n/versions.en|ar.js
+Admin (lazy "online")    views/online-images.js  onlinePictures({multi, onDone}): Wikimedia Commons and Openverse search, only through the three hosts of the admin connect-src; css/online.css, i18n/online.en|ar.js
+Admin (lazy "imgfonts")  export/image-fonts.js   the web fonts a saved picture of a paper needs (read from the font style sheets the page already uses)
+Admin (lazy "import")    views/import.js     the Import screen: a CSV, Excel or JSON file into Inventory, Suppliers, Shipments or Expenses
+Admin (lazy "costfeed")  views/cost-feed.js  every cost of the company as one list (expenses, shipment costs, payroll, project cost lines), the V-... codes
+```
+
+- **A look is data, the CSS is built.** `lookModeCss()` merges the theme's tokens with the person's own colours for each mode, so the stored look is a handful of short values.
+- **Two looks.** `applyBrand()` asks `adminLookNow()` (admin site only): the sealed system look when `own` is true, else `brand.look`; the client page always uses `brand.look`. A `dsp-look` event redraws the admin menu when icons change.
+- **Access.** `publishClient()` writes `{ payload, access }` for a paused client and `{ access }` (no payload) for a stopped one; the page reads the plain `access` before asking for a key. The whole portal is `brand.portal`. Both are cleaned by `accessClean()` and judged by `accessLive()` (the end day, by the device's date).
+- **The client connection** (`client/data.js`): every public file is tried on the raw address and on the Pages copy of the site; the second route starts after 2 seconds, a failed round is repeated once, each request has a 9-second limit, and an older Pages copy never replaces newer data. `window.__dspNet` lets the tests make one route fail, hang or answer slowly.
+

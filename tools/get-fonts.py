@@ -79,9 +79,16 @@ def set_csp(mode):
         def fix(m):
             parts = [x for x in m.group(0).split(' ') if x not in (G_STYLE, G_FONT)]
             if mode == 'google':
-                parts.append(G_STYLE if m.group(1) == 'style-src' else G_FONT)
+                if m.group(1) == 'connect-src':
+                    parts += [G_STYLE, G_FONT]                      # 4.10: the admin page reads the font files to write them into a saved picture
+                else:
+                    parts.append(G_STYLE if m.group(1) == 'style-src' else G_FONT)
             return ' '.join(parts)
-        new = re.sub(r'(style-src|font-src) [^;"]*', fix, html)
+        def swap(m):
+            if m.group(1) == 'connect-src' and page == 'index.html':                        # the client page never reads font files itself
+                return ' '.join(x for x in m.group(0).split(' ') if x not in (G_STYLE, G_FONT))
+            return fix(m)
+        new = re.sub(r'(style-src|font-src|connect-src) [^;"]*', swap, html)
         if not re.search(r'font-src ', new):                        # a page without the directive yet
             new = new.replace("img-src ", "font-src 'self'" + (' ' + G_FONT if mode == 'google' else '') + "; img-src ", 1)
         if new != html:

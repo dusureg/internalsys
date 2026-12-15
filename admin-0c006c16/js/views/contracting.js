@@ -30,7 +30,7 @@ const ctrBadge = (r) => h('span', { class: 'badge ct-st', 'data-status': r.statu
 
 async function renderContracting(token) {
   if (!store) {
-    mount(notice(t('dash.loading'), t('dash.loadingSub'), 'info', { spinner: true }));
+    mount(notice(t('dash.loading'), t('dash.loadingSub'), 'info', { spinner: true, skel: 'table' }));
     try { await loadStore(); } catch (e) {
       if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] }));
       return;

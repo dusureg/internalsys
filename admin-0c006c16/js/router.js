@@ -1,6 +1,6 @@
 /**
  * <admin>/js/router.js  -  admin routing
- * Hash routes: #dashboard, #progress[/<id>/<n>], #logistics | #suppliers | #inventory [/<id> | /new], #finance, #collections, #contracting, #labels[/<kind>], #labels/<id>/<n>, #reports[/<type>[/<id>]], #audit[/<ref>], #team, #account, #doctor,
+ * Hash routes: #dashboard, #progress[/<id>/<n>], #logistics | #suppliers | #inventory [/<id> | /new], #finance, #collections, #contracting, #documents (opens its first tab), #service[/<id>|/new], #versions, #labels[/<kind>], #labels/<id>/<n>, #reports[/<type>[/<id>]], #audit[/<ref>], #team, #account, #doctor,
  * #settings, #config, #new, #manage/<id>, #contract/<id>/<n>, #signin, #join/<owner>/<repo>. Guards unsaved changes and the rights of the signed-in role.
  * Loaded by: admin page
  */
@@ -15,8 +15,9 @@ const inEditor = (hash) => !!ed && (ed.isNew ? hash === '#new' : ['#manage/', '#
 
 const opsView = (hash) => { const m = /^#(logistics|suppliers|inventory)(?:\/([\w-]+))?$/.exec(hash) || /^#(expenses|people)\/([\w-]+)$/.exec(hash); return m ? { view: m[1], sub: m[2] || '' } : null; };
 
+let layoutFn = null;                                                       // a screen whose drawing depends on the window width sets this; shell.js calls it when the window changes class (phone <-> desktop)
 async function route(opts = {}) {
-  const token = ++routeToken, hash = location.hash;
+  const token = ++routeToken, hash = location.hash; layoutFn = null;
   if (ed && ed.dirty && !opts.keep && !inEditor(hash)) {
     if (!confirm(t('ed.discardConfirm'))) { location.replace(editorHash()); return; }
     ed = null;
@@ -41,9 +42,9 @@ async function route(opts = {}) {
   setNav(true); armIdle(); attBegin();
   const ov = opsView(hash);
   const m = hash.match(/^#manage\/([\w-]+)$/), mp = hash.match(/^#progress\/([\w-]+)(?:\/(\d+))?$/), mc = hash.match(/^#contract\/([\w-]+)(?:\/(\d+))?$/), ml = hash.match(/^#labels\/([\w-]+)(?:\/(\d+))?$/);
-  const view = hash === '#config' ? 'config' : hash === '#settings' ? 'settings' : hash === '#team' ? 'team' : /^#staff(\/|$)/.test(hash) ? 'staff' : hash === '#control' ? 'control' : hash === '#account' ? 'account' : /^#import(\/|$)/.test(hash) ? 'import' : /^#finance$/.test(hash) ? 'finance' : hash === '#collections' ? 'collections' : hash === '#contracting' ? 'contracting' : /^#labels(\/|$)/.test(hash) ? 'labels' : /^#audit(\/|$)/.test(hash) ? 'audit'
+  const view = hash === '#config' ? 'config' : /^#settings(\/[a-z]+)?$/.test(hash) ? 'settings' : hash === '#team' ? 'team' : /^#staff(\/|$)/.test(hash) ? 'staff' : hash === '#control' ? 'control' : hash === '#account' ? 'account' : hash === '#versions' ? 'versions' : /^#import(\/|$)/.test(hash) ? 'import' : /^#finance$/.test(hash) ? 'finance' : hash === '#collections' ? 'collections' : hash === '#contracting' ? 'contracting' : /^#labels(\/|$)/.test(hash) ? 'labels' : /^#service(\/|$)/.test(hash) ? 'service' : /^#invoices(\/|$)/.test(hash) ? 'invoices' : hash === '#documents' ? 'documents' : /^#audit(\/|$)/.test(hash) ? 'audit'
     : /^#reports(\/|$)/.test(hash) ? 'reports' : /^#progress(\/|$)/.test(hash) ? 'progress' : /^#contract\//.test(hash) ? 'contract' : ov ? ov.view : hash === '#new' ? 'new' : m ? 'manage' : 'dashboard';
-  paintNav(view);
+  paintNav(view === 'reports' ? reportsNav(hash) : view);
   if (session.must && view !== 'account') { location.replace('#account'); return; }                          // a new member chooses their own password first
   if (!viewAllowed(view)) return mount(notice(t('perm.denied'), t('perm.deniedSub'), 'bad', { actions: [h('a', { class: 'btn', href: '#dashboard' }, t('nav.dashboard'))] }));
   if (view === 'config') return renderConfig();
@@ -51,13 +52,17 @@ async function route(opts = {}) {
   if (view === 'staff') return renderStaff(token, hash.split('/').slice(1).join('/'));
   if (view === 'control') return renderControl(token);
   if (view === 'account') return renderAccount();
-  if (view === 'import') return renderImport(token, hash.split('/')[1] || '');
+  if (view === 'versions') { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' })); return lazyLoad('versions').then(() => (token === routeToken ? renderVersions(token) : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }
+  if (view === 'import') { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' })); return lazyLoad('import').then(() => (token === routeToken ? renderImport(token, hash.split('/')[1] || '') : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }
+  if (view === 'documents') { location.replace(docsHome()); return; }                     // the Documents entry of the menu opens its first tab
+  if (view === 'service') { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' })); return lazyLoad('service').then(() => (token === routeToken ? renderService(token, hash.split('/')[1] || '') : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }
+  if (view === 'invoices') { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' })); return lazyLoad('costfeed').then(() => lazyLoad('invoices')).then(() => (token === routeToken ? renderInvoices(token, hash.split('/')[1] || '') : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }
   if (view === 'finance') return renderFinance(token);
   if (view === 'collections') return renderCollections(token);
   if (view === 'contracting') return renderContracting(token);
   if (view === 'labels') {                                       // #labels, #labels/<kind>: the Labels screen (read on demand); #labels/<client id>/<n>: the labels of one project
     const mk = /^#labels(?:\/(project|part|inventory|shipment|receipt))?$/.exec(hash);
-    if (mk) { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true })); return lazyLoad('labels').then(() => (token === routeToken ? renderLabelHub(token, mk[1] || '') : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }
+    if (mk) { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' })); return lazyLoad('costfeed').then(() => lazyLoad('labels')).then(() => (token === routeToken ? renderLabelHub(token, mk[1] || '') : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }
     return ml ? renderLabels(token, ml[1], ml[2]) : (location.hash = '#dashboard');
   }
   if (view === 'audit') return renderAudit(token, (() => { try { return decodeURIComponent(hash.split('/')[1] || ''); } catch (_) { return ''; } })());

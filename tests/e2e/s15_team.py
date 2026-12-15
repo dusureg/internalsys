@@ -80,7 +80,7 @@ def run(S):
 
     # ---- what an accountant sees
     nav = routes(mp)
-    r.check('the accountant sees Finance and Reports', 'finance' in nav and 'reports' in nav, str(nav))
+    r.check('the accountant sees Finance and Documents (4.10: the reports live inside those two sections, so there is no separate Reports entry)', 'finance' in nav and 'documents' in nav and 'reports' not in nav, str(nav))
     r.check('the accountant does NOT see Team, Configuration or Settings in the menu', not any(x in nav for x in ('team', 'config', 'settings')), str(nav))
     r.check('the menu shows who is signed in and their role', 'Mona Accountant' in mp.inner_text('#navUser') and 'Accountant' in mp.inner_text('#navUser'))
     for h_, name in (('#team', 'Team'), ('#config', 'Configuration'), ('#settings', 'Settings')):

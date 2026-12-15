@@ -55,6 +55,9 @@ function attCard(rec, id) {
     list, ro ? null : h('div', { class: 'actions' }, h('button', { class: 'btn small', type: 'button', id: id + 'Add', onclick: () => input.click() }, t('att.add')), input, busy));
 }
 
+/* ---- pictures from the internet: the window is read when first needed (js/lazy.js 'online') ---- */
+async function askOnline(opts) { try { await lazyLoad('online'); onlinePictures(opts); } catch (e) { toast(e.message, 'bad'); } }
+
 /* ---- the picture of a product ---- */
 // the small picture shown in lists (kept in the record itself, so a list needs no download); nothing when the item has none
 const prodThumb = (it, cls) => (it && it.thumb ? h('img', { class: 'prodthumb ' + (cls || ''), src: it.thumb, alt: '', width: 40, height: 40, loading: 'lazy', decoding: 'async' }) : null);
@@ -62,11 +65,12 @@ function productImageField(rec) {
   const e = opsEd, ro = readOnly('inventory');
   const box = h('div', { class: 'card stack-sm', id: 'invImageCard' });
   const busy = h('span', { class: 'small muted', role: 'status' });
-  const pick = h('input', { type: 'file', id: 'invImageInput', accept: 'image/*', hidden: true, 'aria-label': t('img.add'), onchange: async (ev) => {
-    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  const useFile = async (f) => {
     busy.textContent = t('att.preparing');
-    try { const p = await attProductImage(f); if (rec.image) attDrop(e, rec.image); e.pending = (e.pending || []).concat([p]); rec.image = p.id; rec.thumb = p.thumb; touch(); draw(); } catch (err) { toast(err.message, 'bad'); }
-    busy.textContent = '';
+    try { const p = await attProductImage(f); if (rec.image) attDrop(e, rec.image); e.pending = (e.pending || []).concat([p]); rec.image = p.id; rec.thumb = p.thumb; touch(); draw(); return true; } catch (err) { toast(err.message, 'bad'); return false; } finally { busy.textContent = ''; }
+  };
+  const pick = h('input', { type: 'file', id: 'invImageInput', accept: 'image/*', hidden: true, 'aria-label': t('img.add'), onchange: async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) await useFile(f);
   } });
   const draw = () => {
     box.replaceChildren(h('h2', {}, t('img.title')), h('p', { class: 'hint' }, t('img.hint')),
@@ -74,6 +78,7 @@ function productImageField(rec) {
         h('div', { class: 'stack-sm' },
           rec.image ? h('button', { class: 'btn small', type: 'button', id: 'btnImgView', onclick: () => attOpen({ id: rec.image, name: (rec.name || 'image') + '.jpg', type: 'image/jpeg' }, false) }, t('att.view')) : null,
           ro ? null : h('button', { class: 'btn small', type: 'button', id: 'btnImgAdd', onclick: () => pick.click() }, rec.image ? t('img.replace') : t('img.add')),
+          ro ? null : h('button', { class: 'btn small', type: 'button', id: 'btnImgOnline', onclick: () => askOnline({ multi: false, onDone: async (files, credits) => { if (await useFile(files[0])) toast(t('ol.credit', { c: credits[0] }), 'ok'); } }) }, t('ph.online')),
           ro || !rec.image ? null : h('button', { class: 'btn small danger', type: 'button', id: 'btnImgRemove', onclick: () => { attDrop(e, rec.image); rec.image = ''; rec.thumb = ''; touch(); draw(); } }, t('img.remove')),
           busy), pick));
   };

@@ -3,7 +3,7 @@
  * settings.labels = { size: 'sq' (2.5 x 2.5 cm) | 'strip' (2.5 cm tall, any length), length (cm), slogan, fields: [...], copies }.
  * code128Bars(text) gives the bar widths of a Code 128 (set B) barcode: the SKU of a project, readable by any scanner. No library.
  * The screen that shows and prints the labels is views/labels.js.
- * qrMatrix(text) gives the modules of a QR code (byte mode, error correction M, versions 1 to 3) for the same SKU: on a 2.5 cm label a QR code is much easier to scan than a barcode.
+ * qrMatrix(text) gives the modules of a QR code (byte mode UTF-8, error correction M, versions 1 to 10) for the same SKU: on a 2.5 cm label a QR code is much easier to scan than a barcode.
  * Loaded by: admin page
  */
 'use strict';
@@ -44,13 +44,19 @@ function code128Bars(text) {
 }
 
 /* =====================================================================
-   QR code, byte mode, error correction level M, versions 1 to 3 (up to 42 bytes; the text is limited to 40 ASCII characters). One block, so the data
-   and error-correction codewords are simply placed one after the other. Written from the QR specification (ISO/IEC 18004); checked in the tests by decoding
-   the printed page with a real decoder.
-   qrMatrix(text) -> { size, rows: [[true = dark, ...], ...], version }
+   QR code, byte mode (UTF-8), error correction level M, versions 1 to 10 (up to 213 bytes: a link of about 200 characters, or about 100 Arabic letters). Several blocks of data and error-correction codewords
+   are interleaved as the specification says, and the larger versions have several alignment patterns and (from version 7) the version information. Written from the QR specification (ISO/IEC 18004);
+   checked in the tests by decoding the printed page with a real decoder (OpenCV).
+   qrMatrix(text) -> { size, rows: [[true = dark, ...], ...], version }       qrFits(text) says whether the text fits (QR_MAX_BYTES bytes); a longer text is cut, so callers check first
    ===================================================================== */
+const QR_MAX_BYTES = 213;
+const qrBytes = (text) => Array.from(new TextEncoder().encode(String(text == null ? '' : text)));
+const qrFits = (text) => qrBytes(text).length <= QR_MAX_BYTES;
 const qrMatrix = (() => {
-  const CAP = [0, 14, 26, 42], DATA = [0, 16, 28, 44], EC = [0, 10, 16, 26];
+  const VER = [null, { d: 16, ec: 10, b: [[1, 16]] }, { d: 28, ec: 16, b: [[1, 28]] }, { d: 44, ec: 26, b: [[1, 44]] }, { d: 64, ec: 18, b: [[2, 32]] }, { d: 86, ec: 24, b: [[2, 43]] },
+    { d: 108, ec: 16, b: [[4, 27]] }, { d: 124, ec: 18, b: [[4, 31]] }, { d: 154, ec: 22, b: [[2, 38], [2, 39]] }, { d: 182, ec: 22, b: [[3, 36], [2, 37]] }, { d: 216, ec: 26, b: [[4, 43], [1, 44]] }];
+  const ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  const lenBits = (v) => (v < 10 ? 8 : 16), capOf = (v) => Math.floor((VER[v].d * 8 - 4 - lenBits(v)) / 8);
   const EXP = [], LOG = [];
   for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
   const mul = (a, b) => (a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0);
@@ -76,20 +82,33 @@ const qrMatrix = (() => {
     return p + (Math.ceil(Math.abs(dark * 20 - size * size * 10) / (size * size)) - 1) * 10;                                                                                   // rule 4
   }
   return (text) => {
-    const bytes = Array.from(String(text == null ? '' : text)).map((ch) => { const c = ch.charCodeAt(0); return c >= 32 && c <= 126 ? c : 45; }).slice(0, 40);
-    const ver = [1, 2, 3].find((v) => bytes.length <= CAP[v]), size = ver * 4 + 17, cap = DATA[ver] * 8;
+    const bytes = qrBytes(text).slice(0, QR_MAX_BYTES);
+    const ver = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((v) => bytes.length <= capOf(v)), size = ver * 4 + 17, info = VER[ver], cap = info.d * 8;
     const bits = []; const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
-    put(4, 4); put(bytes.length, 8); bytes.forEach((b) => put(b, 8)); put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
+    put(4, 4); put(bytes.length, lenBits(ver)); bytes.forEach((b) => put(b, 8)); put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
     const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
-    for (let pad = 0xec; cw.length < DATA[ver]; pad ^= 0xec ^ 0x11) cw.push(pad);
-    const all = cw.concat(remainder(cw, EC[ver]));
+    for (let pad = 0xec; cw.length < info.d; pad ^= 0xec ^ 0x11) cw.push(pad);
+    const blocks = []; let at = 0;                                             // the data split into blocks, each with its own error-correction codewords
+    for (const [n, len] of info.b) for (let i = 0; i < n; i++) { const dat = cw.slice(at, at + len); at += len; blocks.push({ dat, ecc: remainder(dat, info.ec) }); }
+    const all = [], longest = Math.max(...blocks.map((b) => b.dat.length));    // interleaved: the first codeword of every block, then the second, ...; then the same for the error-correction codewords
+    for (let i = 0; i < longest; i++) for (const b of blocks) if (i < b.dat.length) all.push(b.dat[i]);
+    for (let i = 0; i < info.ec; i++) for (const b of blocks) all.push(b.ecc[i]);
     const m = Array.from({ length: size }, () => new Array(size).fill(false)), fn = Array.from({ length: size }, () => new Array(size).fill(false));
     const set = (x, y, d) => { m[y][x] = d; fn[y][x] = true; };
     for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }                                              // timing
     for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {   // finders and their white border
       const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy)); if (x >= 0 && y >= 0 && x < size && y < size) set(x, y, d !== 2 && d !== 4);
     }
-    if (ver > 1) { const c = size - 7; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(c + dx, c + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }   // the one alignment pattern
+    const pos = ALIGN[ver], last = pos[pos.length - 1];                         // the alignment patterns: every pair of positions except the three that would sit on a finder
+    for (const cy of pos) for (const cx of pos) {
+      if ((cx === 6 && cy === 6) || (cx === 6 && cy === last) || (cx === last && cy === 6)) continue;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    if (ver >= 7) {                                                            // the version information (18 bits), twice
+      let rem = ver; for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      const vb = (ver << 12) | rem;
+      for (let i = 0; i < 18; i++) { const bit = ((vb >>> i) & 1) === 1, a = size - 11 + (i % 3), b = Math.floor(i / 3); set(a, b, bit); set(b, a, bit); }
+    }
     const format = (mask) => {
       const data = (0 << 3) | mask; let rem = data; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
       const bits15 = ((data << 10) | rem) ^ 0x5412, b = (i) => ((bits15 >>> i) & 1) === 1;

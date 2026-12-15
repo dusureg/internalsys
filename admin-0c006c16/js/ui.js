@@ -23,6 +23,7 @@ Object.assign(ICONS, {
   calendar: SVG('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'),
   doc: SVG('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'),
   user: SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'),
+  bookmark: SVG('<path d="M6 3h12v18l-6-4-6 4z"/>'),
 });
 
 // A screen the person may only look at: its fields and buttons are switched off (a disabled fieldset) and a note says why. Links keep working.

@@ -13,11 +13,16 @@ REPORT_TYPES.push('costs', 'collections', 'contracts', 'audit');
 Object.assign(REPORT_FILTERS, { costs: ['fperiod', 'fbasis'], collections: ['client', 'state'], contracts: ['client', 'state'], audit: ['amonth', 'awho', 'aarea'] });   // costs follow the period and sharing basis of the Finance screen
 // the permission area each report needs: a role sees only the report types of areas it may open
 const REPORT_AREA = { overview: 'reports', finance: 'finance', costs: 'finance', collections: 'finance', contracts: 'clients', bom: 'clients', production: 'progress', satisfaction: 'ratings', inventory: 'inventory', reorder: 'inventory', stockmoves: 'inventory', suppliers: 'suppliers', logistics: 'logistics', shipment: 'logistics', audit: 'audit' };
+REPORT_AREA.invoices = 'finance';
 const reportAllowed = (type) => can(REPORT_AREA[type] || 'reports');
 let auditRep = { month: '', items: [], intact: true, months: [] };               // the month of history the report shows (loaded before the report is drawn)
 
 // what a report loads before it is drawn: the costs report reads the expense ledger; the history report reads one month of the audit trail
 REPORT_NEEDS.costs = ['expenses']; REPORT_NEEDS.audit = [];
+// the Invoices register report (4.10): its model and the files it reads live in views/invoices.js, read on demand when this report is opened (REPORT_PREP)
+REPORT_TYPES.push('invoices'); REPORT_NEEDS.invoices = []; REPORT_FILTERS.invoices = ['fperiod'];
+REPORT_OPS.invoices = (sel) => invoicesModel(sel);
+REPORT_PREP.invoices = async () => { await lazyLoad('costfeed'); await lazyLoad('invoices'); await ivcPrepReport(); };
 Object.assign(REPORT_PREP, {
   audit: async (sel) => {
     const months = await auditMonths(), cur = auditMonthOf(oiso());

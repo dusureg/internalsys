@@ -14,6 +14,7 @@ let invMove = null;                                  // { id, type } while the q
 const INV_SHOWS = ['all', 'attention', 'out', 'low', 'expiring', 'ok'];
 const INV_GROUPS = ['category', 'status', 'supplier', 'none'], INV_SORTS = ['status', 'name', 'category', 'stock', 'value', 'supplier'], INV_LEVEL = { bad: 0, warn: 1, info: 2, ok: 3 };
 const invView = () => invSel.view || (innerWidth < 760 ? 'cards' : 'table');
+let invWide = true;                                  // the width class the list was drawn for
 const stockRatio = (it) => { const target = num(it.max) > 0 ? num(it.max) : num(it.min) * 2; return target > 0 ? num(it.qty) / target : num(it.qty) > 0 ? 1 : 0; };
 // how two materials compare for each sort column; ties fall back to the name
 const INV_CMP = {
@@ -147,6 +148,7 @@ const invCards = (groups) => groups.map((g) => h('section', { class: 'invgrp', '
   h('div', { class: 'list' }, g.rows.map((x) => itemCard(x.it, x.s)))));
 
 function drawInventory() {
+  invWide = innerWidth >= 760; layoutFn = () => { if ((innerWidth >= 760) !== invWide) { invSel.view = ''; drawInventory(); } };      // another window width: the cards or the table that suits it again, even after a choice
   const all = opsList('inventory'), sm = stockSummary(all), list = h('div', { id: 'invList' }), count = h('p', { class: 'hint', id: 'invCount', role: 'status' });
   const dirBtn = h('button', { class: 'btn iconbtn', type: 'button', id: 'invDir' });
   const draw = () => {
