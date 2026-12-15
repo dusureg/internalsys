@@ -88,8 +88,10 @@ function drawReports() {
     // history: one month of the audit trail at a time
     amonth: () => fld('aud.month', selectEl(auditRep.months.length ? auditRep.months.map((m) => [m, audMonthLabel(m)]) : [[auditRep.month, audMonthLabel(auditRep.month || auditMonthOf(oiso()))]], sel.amonth, (v) => {
       sel.amonth = v; sel.awho = ''; prepReport(sel).then(drawReports, (e) => toast(e.message, 'bad')); }, 'rpAudMonth')),
-    awho: () => fld('aud.person', selectEl([['', t('aud.allPeople')]].concat([...new Map(auditRep.items.map((e) => [e.uid, e.who || e.uid])).entries()]), sel.awho, (v) => { sel.awho = v; draw(); }, 'rpAudWho')),
+    awho: () => fld('aud.person', selectEl([['', t('aud.allPeople')]].concat([...new Map(auditRep.items.filter((e) => e.uid).map((e) => [e.uid, atx(e.who) || e.uid])).entries()]), sel.awho, (v) => { sel.awho = v; draw(); }, 'rpAudWho')),
     pmonth: () => fld('rp.f.month', h('input', { type: 'month', id: 'rpPayMonth', value: sel.pmonth, 'aria-label': t('rp.f.month'), onchange: (e) => { if (monthOk(e.target.value)) { sel.pmonth = e.target.value; prepReport(sel).then(drawReports, (er) => toast(er.message, 'bad')); } } })),
+    // security: how many days of history the report reads
+    sdays: () => fld('sy.period', selectEl(SY_DAYS.map((x) => [x, t('sy.days', { n: x })]), sel.sdays, (v) => { sel.sdays = v; prepReport(sel).then(drawReports, (e) => toast(e.message, 'bad')); }, 'rpSecDays')),
     aarea: () => fld('aud.areaLabel', selectEl([['', t('aud.allAreas')]].concat(AUDIT_AREAS.map((a) => [a, t('aud.area.' + a)])), sel.aarea, (v) => { sel.aarea = v; draw(); }, 'rpAudArea')),
   };
   const fields = (REPORT_FILTERS[sel.type] || []).flatMap((k) => [].concat(make[k]())).filter(Boolean);

@@ -94,6 +94,6 @@ function drawControl() {
       armIdle(); route({ keep: true }); toast(t('ctl.saved'), 'ok');
     } catch (e) { say('bad', e.message); } finally { b.disabled = false; }
   };
-  mount(h('section', { class: 'stack', id: 'ctlScreen' }, h('div', { class: 'page-head' }, h('h1', {}, t('ctl.title')), h('div', { class: 'actions' }, encBadge())), h('p', { class: 'hint' }, t('ctl.hint')),
+  mount(h('section', { class: 'stack', id: 'ctlScreen' }, h('div', { class: 'page-head' }, h('h1', {}, t('ctl.title')), h('div', { class: 'actions' }, encBadge())), sectionTabs('it', 'control'), h('p', { class: 'hint' }, t('ctl.hint')),
     ...roWrap(ro, [rolesCard, shiftsCard, featCard, limCard, addrCard]), ro ? null : h('div', { class: 'savebar' }, msg, h('button', { class: 'btn primary', type: 'button', id: 'btnSaveControl', onclick: save }, t('ops.save')))));
 }

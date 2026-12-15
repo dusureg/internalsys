@@ -16,6 +16,7 @@ const LAZY = {
   imgfonts: ['js/export/image-fonts.js'],
   import: ['js/views/import.js'],
   versions: ['i18n/versions.en.js', 'i18n/versions.ar.js', 'js/views/versions.js'],
+  security: ['css/security.css', 'i18n/security.en.js', 'i18n/security.ar.js', 'js/views/security.js'],
   online: ['css/online.css', 'i18n/online.en.js', 'i18n/online.ar.js', 'js/views/online-images.js'],
   look: ['css/look-editor.css', 'i18n/look.en.js', 'i18n/look.ar.js', 'js/views/look-editor.js'],
 };

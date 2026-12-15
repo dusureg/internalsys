@@ -48,6 +48,8 @@ const reportsNav = (hash) => { const ty = String(hash || '').split('/')[1], type
 const SEC_TABS = {
   documents: [['labels', 'sec.labels', () => '#labels', () => viewAllowed('labels')], ['reports', 'sec.reports', () => '#reports/' + repFirst('documents'), () => !!repFirst('documents')], ['service', 'sec.service', () => '#service', () => viewAllowed('service')]],
   finance: [['finance', 'sec.finance', () => '#finance', () => viewAllowed('finance')], ['collections', 'sec.collections', () => '#collections', () => viewAllowed('collections')], ['invoices', 'sec.invoices', () => '#invoices', () => viewAllowed('invoices')], ['reports', 'sec.finReports', () => '#reports/' + repFirst('finance'), () => !!repFirst('finance')]],
+  // 4.11: the IT hub = the technical settings and the Security screen
+  it: [['control', 'sec.control', () => '#control', () => viewAllowed('control')], ['security', 'sec.security', () => '#security', () => viewAllowed('security')]],
 };
 const docsHome = () => { const f = SEC_TABS.documents.find((x) => x[3]()); return f ? f[2]() : '#dashboard'; };
 function sectionTabs(group, active) {
@@ -56,7 +58,7 @@ function sectionTabs(group, active) {
   return h('nav', { class: 'tabs rp-noprint sectabs', id: 'secTabs-' + group, 'aria-label': t('sec.' + group) }, tabs.map((x) => h('a', { class: 'tab pill', id: 'secTab-' + group + '-' + x[0], href: x[2](), 'aria-selected': String(x[0] === active), 'aria-current': x[0] === active ? 'page' : null }, t(x[1]))));
 }
 // draw the menu for the signed-in role; view = the screen that is open
-const NAV_OF = { manage: 'dashboard', new: 'dashboard', contract: 'progress', expenses: 'finance', people: 'staff', labels: 'documents', service: 'documents', invoices: 'finance' };      // sub-screens light up the menu entry they belong to
+const NAV_OF = { manage: 'dashboard', new: 'dashboard', contract: 'progress', expenses: 'finance', people: 'staff', labels: 'documents', service: 'documents', invoices: 'finance', security: 'control' };      // sub-screens light up the menu entry they belong to
 let navView = '', navIconsKey = '';
 // draw the menu again for the screen that is open (the technical settings are read after the first screen is drawn: a switched-off section disappears then)
 const refreshNav = () => { if (session && session.user && navView) paintNav(navView); };

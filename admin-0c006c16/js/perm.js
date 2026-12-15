@@ -48,7 +48,7 @@ function applyRoleUi() {
 // Which area opens which screen (null = every signed-in person; 'owner' = administrator only)
 const VIEW_AREA = { dashboard: null, progress: 'progress', contract: 'clients', manage: 'clients', new: 'clients', logistics: 'logistics', suppliers: 'suppliers', inventory: 'inventory',
   finance: 'finance', collections: 'finance', contracting: 'clients', labels: ['clients', 'inventory', 'logistics', 'finance'], documents: ['clients', 'progress', 'inventory', 'logistics', 'finance', 'reports'], service: ['clients', 'progress'], invoices: 'finance', expenses: 'finance', reports: 'reports', settings: 'settings', audit: 'audit', team: 'owner', config: 'owner', doctor: null, account: null, import: null,
-  staff: 'staff', people: 'staff', control: 'technical' };
+  staff: 'staff', people: 'staff', control: 'technical', security: 'technical' };
 function viewAllowed(view) {
   if (!featureOn(view)) return false;                                            // a section the technical settings switched off
   const a = VIEW_AREA[view];

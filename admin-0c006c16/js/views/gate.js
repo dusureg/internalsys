@@ -23,6 +23,24 @@ const goHome = () => {
   if (location.hash === dest) route(); else location.hash = dest;
 };
 
+// the note under a sign-in form: the wait that is running (counting down, the button stays off), or a warning that a wait is close. show(r) after a wrong try, start() when the form opens
+function secBox(btn, label) {
+  const box = h('p', { class: 'msg warn', role: 'status', id: 'secInfo', hidden: true });
+  let timer = 0;
+  const clock = (ms) => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + ':' + pad2(m % 60) + ':' + pad2(s % 60) : m + ':' + pad2(s % 60); };
+  const show = (r) => {
+    const left = secLeft();
+    if (left > 0) {
+      btn.disabled = true; box.hidden = false; box.textContent = t('sg.wait', { m: clock(left) });
+      if (!timer) timer = setInterval(() => { if (!box.isConnected) { clearInterval(timer); timer = 0; return; } show(); }, 500);
+      return;
+    }
+    clearInterval(timer); timer = 0; if (btn.disabled && btn.textContent === label) btn.disabled = false;
+    if (r && r.left > 0 && r.left <= 2) { box.hidden = false; box.textContent = t('sg.left', { n: r.left }); } else box.hidden = true;
+  };
+  return Object.assign(box, { show, start: () => show() });
+}
+
 function renderLocked() {
   const cfg = loadCfg(), join = /^#join\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})$/.exec(location.hash);
   let mode = join || location.hash === '#signin' || !cfg ? 'team' : ls.get('dsp.mode') === 'team' ? 'team' : 'admin';
@@ -39,13 +57,15 @@ function renderLocked() {
     const err = h('p', { class: 'msg bad', role: 'alert', hidden: true });
     const pw = h('input', { id: 'lockPw', type: 'password', required: true, autocomplete: 'current-password', placeholder: t('lock.placeholder'), 'aria-label': t('lock.placeholder') });
     const btn = h('button', { class: 'btn primary', type: 'submit' }, t('lock.unlock'));
+    const info = secBox(btn, t('lock.unlock'));
     const reset = h('button', { class: 'btn ghost small', type: 'button', onclick: wipeConfig }, t('lock.forgot'));
     const form = h('form', { class: 'stack-sm', onsubmit: async (e) => {
-      e.preventDefault(); btn.disabled = true; btn.textContent = t('lock.unlocking'); err.hidden = true;
-      if (await unlock(pw.value)) { goHome(); return; }
-      await sleep(500); err.textContent = t('lock.wrong'); err.hidden = false; btn.disabled = false; btn.textContent = t('lock.unlock'); pw.select();
-    } }, pw, err, btn, reset);
-    setTimeout(() => pw.focus(), 0);
+      e.preventDefault(); if (secLeft() > 0) { info.show(); return; }
+      btn.disabled = true; btn.textContent = t('lock.unlocking'); err.hidden = true;
+      if (await unlock(pw.value)) { secFlush('admin'); goHome(); return; }
+      const r = await secWrong('admin', ''); await sleep(500); err.textContent = t('lock.wrong'); err.hidden = false; btn.disabled = false; btn.textContent = t('lock.unlock'); pw.select(); info.show(r);
+    } }, pw, err, info, btn, reset);
+    setTimeout(() => { pw.focus(); info.start(); }, 0);
     return shell(t('lock.title'), t('lock.sub'), form);
   }
 
@@ -57,18 +77,22 @@ function renderLocked() {
     const pw = h('input', { id: 'tmPw', type: 'password', required: true, autocomplete: 'current-password', placeholder: t('lock.placeholder'), 'aria-label': t('lock.placeholder') });
     const repo = h('input', { id: 'tmRepo', autocapitalize: 'off', spellcheck: 'false', dir: 'ltr', maxlength: 140, placeholder: 'owner/repository', 'aria-label': t('lock.repo'), value: repoVal });
     const btn = h('button', { class: 'btn primary', type: 'submit', id: 'btnTmSignIn' }, t('lock.signIn'));
+    const info = secBox(btn, t('lock.signIn'));
     const form = h('form', { class: 'stack-sm', onsubmit: async (e) => {
       e.preventDefault(); err.hidden = true;
+      if (secLeft() > 0) { info.show(); return; }
       const m = REPO_PAIR.exec(repo.value.trim());
       if (!m) { err.textContent = t('lock.repoBad'); err.hidden = false; repo.closest('details').open = true; return; }
       btn.disabled = true; btn.textContent = t('lock.signingIn');
-      try { await memberSignIn({ user: m[1], repo: m[2] }, user.value, pw.value); goHome(); } catch (ex) {
-        await sleep(400); err.textContent = ex.message; err.hidden = false; btn.disabled = false; btn.textContent = t('lock.signIn'); pw.select();
+      let r = null;
+      try { await memberSignIn({ user: m[1], repo: m[2] }, user.value, pw.value); secFlush('team'); goHome(); return; } catch (ex) {
+        if (ex.code === 'wrong') r = await secWrong('team', user.value);                 // a wrong name or password is noted; a network or access problem is not a wrong try
+        await sleep(400); err.textContent = ex.message; err.hidden = false; btn.disabled = false; btn.textContent = t('lock.signIn'); pw.select(); info.show(r);
       }
-    } }, user, pw, err, btn,
+    } }, user, pw, err, info, btn,
     h('details', { class: 'fbimport', open: !repoVal }, h('summary', {}, t('lock.firstTime')), h('div', { class: 'stack-sm' }, h('p', { class: 'hint' }, t('lock.firstTimeHint')), repo)),
     cfg ? null : h('a', { class: 'small', href: '#config', id: 'lnkSetup' }, t('lock.setup')));
-    setTimeout(() => (user.value ? pw : user).focus(), 0);
+    setTimeout(() => { (user.value ? pw : user).focus(); info.start(); }, 0);
     return shell(t('lock.teamTitle'), t('lock.teamSub'), form);
   }
 

@@ -13,7 +13,7 @@ let audSel = { month: '', who: '', area: '', act: '', q: '', ref: '', shown: 40 
 const AUD_PAGE = 40;
 // where an entry's record can be opened (null = nowhere to go)
 const AUD_LINKS = { client: (r) => '#manage/' + r, suppliers: (r) => '#suppliers/' + r, inventory: (r) => '#inventory/' + r, logistics: (r) => '#logistics/' + r, expenses: (r) => '#expenses/' + r };
-const AUD_TONE = { create: 'done', update: 'progress', delete: 'late', block: 'late', pause: 'pending', forced: 'late', rotate: 'late', export: 'pending', import: 'done' };
+const AUD_TONE = { create: 'done', update: 'progress', delete: 'late', block: 'late', pause: 'pending', forced: 'late', rotate: 'late', export: 'pending', import: 'done', wrong: 'late', wait: 'late', ok: 'pending' };
 const audMonthLabel = (k) => { const [y, m] = k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }); };
 
 async function renderAudit(token, ref) {
@@ -37,7 +37,7 @@ async function renderAudit(token, ref) {
 function auditFilter(items) {
   const q = audSel.q.trim().toLowerCase();
   return items.filter((e) => (!audSel.who || e.uid === audSel.who) && (!audSel.area || e.area === audSel.area) && (!audSel.act || e.act === audSel.act) && (!audSel.ref || e.ref === audSel.ref)
-    && (!q || [atx(e.title), e.ref, e.who, atx(e.note), ...(e.ch || []).map((c) => c.map(atx).join(' '))].join(' ').toLowerCase().includes(q)));
+    && (!q || [atx(e.title), e.ref, atx(e.who), atx(e.note), ...(e.ch || []).map((c) => c.map(atx).join(' '))].join(' ').toLowerCase().includes(q)));
 }
 function auditEntry(e) {
   const link = AUD_LINKS[e.area] && e.ref && e.act !== 'delete' ? AUD_LINKS[e.area](e.ref) : null;
@@ -49,7 +49,7 @@ function auditEntry(e) {
       link ? h('a', { class: 'clink', href: link, dir: 'auto' }, atx(e.title) || e.ref) : h('strong', { dir: 'auto' }, atx(e.title) || e.ref || '—'),
       e.ref && e.title && e.ref !== atx(e.title) ? h('a', { class: 'mono small muted', href: '#audit/' + encodeURIComponent(e.ref), title: t('aud.historyOf') }, e.ref) : null,
       e.pending ? h('span', { class: 'badge pending' }, t('aud.pending')) : null),
-    h('div', { class: 'small muted' }, h('bdi', { dir: 'auto' }, e.who || '—'), e.role ? ' · ' + (BUILTIN_ROLES.includes(e.role) ? t('team.role.' + e.role) : e.role === 'owner' ? t('team.owner') : e.role) : '', ' · ', h('time', { datetime: e.at }, fmtDateTime(e.at))),
+    h('div', { class: 'small muted' }, h('bdi', { dir: 'auto' }, atx(e.who) || '—'), e.role ? ' · ' + (BUILTIN_ROLES.includes(e.role) ? t('team.role.' + e.role) : e.role === 'owner' ? t('team.owner') : e.role) : '', ' · ', h('time', { datetime: e.at }, fmtDateTime(e.at))),
     e.note ? h('p', { class: 'small', dir: 'auto' }, atx(e.note)) : null,
     ch.length ? h('details', { class: 'audit-ch' }, h('summary', {}, t('aud.fields', { n: nf(ch.length) })),
       h('div', { class: 'tablewrap' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, t('aud.field')), h('th', {}, t('aud.before')), h('th', {}, t('aud.after')))),
@@ -57,7 +57,7 @@ function auditEntry(e) {
 }
 function drawAudit(months, data) {
   const list = h('ol', { class: 'audit-list', id: 'audList' }), count = h('p', { class: 'hint', id: 'audCount', role: 'status' }), more = h('button', { class: 'btn', type: 'button', id: 'btnAudMore' }, t('aud.more'));
-  const people = [...new Map(data.items.map((e) => [e.uid, e.who || e.uid])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]), locale()));
+  const people = [...new Map(data.items.filter((e) => e.uid).map((e) => [e.uid, atx(e.who) || e.uid])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]), locale()));
   const acts = [...new Set(data.items.map((e) => e.act))].sort();
   const draw = () => {
     const rows = auditFilter(data.items), shown = rows.slice(0, audSel.shown);
