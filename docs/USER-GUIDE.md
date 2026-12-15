@@ -24,7 +24,7 @@ Open the admin address. The lock screen has two tabs: **Administrator** (the adm
 | **History** | Every change by everyone: who, when, which record, and each field before and after |
 | **Staff & pay** | Who is working now, the people and their pay (by the month, the day or the hour), overtime, bonuses and deductions, the monthly payroll (4.7) |
 | **Team** | Members, roles, pause and block, changing the encryption key (administrator only) |
-| **Settings** | Company profile, the client rating inbox, business defaults, this device, project types |
+| **Settings** | (Two sections since 4.9: Client portal and This system.) Company profile, the client rating inbox, business defaults, this device, project types |
 | **Control** | Sessions and shifts for each role, feature switches, limits, the address of share links and a test of the repository connection (4.7, IT role and administrator) |
 | **Configuration** | Repository and token, change admin password, connection code for another device (administrator only) |
 | **Troubleshooter** | A check-up that explains why the page does not load or save, works even before you sign in |
@@ -217,6 +217,40 @@ On a contract's screen:
 Open a project and press **Labels** (also on each line of Contracting). Choose the **size** (2.5 × 2.5 cm, or a strip 2.5 cm tall and 3 to 30 cm long), **one label for** the whole project or for every piece (the pieces come from the Parts tab), the number of copies, and **what is printed**: logo, a thin Egypt flag with the slogan, client ID, client name, SKU, product, the piece, the date, a **QR code** of the SKU and/or a **barcode** of the SKU. Every label is one page of exactly its size, so choose your label printer, or *Save as PDF*, and you get one label per page. A label that is too full even with smaller text is shown with a dashed red edge: print fewer items on it. The defaults (size, slogan, fields, copies) are in Settings > Labels.
 
 On a 2.5 cm sticker the **QR code is the one to use**: it scans easily. The barcode is thin at that size; if you use it, test a printed label with your scanner first.
+
+### Look, icons and client access (4.9)
+
+**Settings now has two sections.** *Client portal* is what your clients see (public): the company profile, the look of the client page, the pause switch for the whole portal, where ratings arrive. *This system* is private: the look of this admin site, the colours of printed papers, labels, codes, contract and project types.
+
+**Pick a theme.** In either section open the look card and press a theme: Classic, Corporate / Enterprise, Minimalist, Material Design, Glassmorphism, Neumorphism, Dark Enterprise, Scandinavian, Industrial, Swiss, Bento Grid, Data-Dense, Neo-Brutalism, Fluent, Apple / Premium Minimal or Command Center. The preview (dark and light) changes at once; nothing changes on the real screens until you press **Save settings**. A theme changes more than colours (corners, borders, spacing, shadows, fonts, the shape of the menu and of the dashboard); you can then override the **corners, density, menu, dashboard and the two fonts** one by one. *Default theme* puts everything back to the theme's own choices.
+
+**Two colours per mode.** Choose a **main** and a **secondary** colour for the dark theme and for the light theme (or leave the theme's own). If a shade cannot be read, the system adjusts it and tells you (*adjusted for reading*); a colour that cannot be made readable is refused with a message.
+
+**Admin site: its own look or the client's.** In *This system* tick *Use a look of its own* to give the admin site a look that is not the client's. It is kept **sealed** with your private settings. On a device that has never signed in, the lock screen paints the last look kept on that device (or the client portal's look).
+
+**Colours and fonts of papers.** *This system > Documents* sets a main and a secondary colour and an English and an Arabic font for reports, charts, the Excel header, contract-style papers and **new** labels (a label design you already saved keeps its own colours). *Original colours* puts the DUSUR blue back.
+
+**Icons.** In the look card, choose the **icon style** (thin, normal, bold) and **size** (small, normal, large). In *This system* you can also give **every menu entry a different icon** from a list of 67 (named in English and Arabic); *Default icons* puts the originals back. The name of a menu entry never goes away.
+
+**Pause or stop a client.** Open the client and find the **Access** card. *Paused* shows the client the note you wrote (in English and Arabic, optionally until a day) instead of the project; *Stopped* takes the project out of the published file, so the page says it is not available. *Active* publishes it again. Pausing is a **switch, not a lock**: the old encrypted file stays in the repository, and a stopped client's older encrypted copies stay in the repository history. To close the **whole portal** for a while use the switch in *Client portal > Pause the client portal*.
+
+### Documents, service papers and invoices (4.10)
+
+**Documents** (Production > *Documents*) holds three tabs: *Labels & receipts*, *Reports* (about stock, suppliers, shipments, progress, staff... the money reports are in Finance) and *Service papers*. The same strip of tabs is under the heading of each.
+
+**A service paper.** *Documents > Service papers*, then *New repair paper*, *New installation paper* or *New delivery paper*. Choose a client from your records (the name, phone, address and project fill in) or type a client who is not in them; write what was reported and what was done, add the items (name, quantity, note), pick the result (*Needs another visit* asks for the next visit date). Then **the client draws a signature** with a finger (or a pen, or the mouse) in the first box, and **the worker or the engineer** in the second (choose *Worker* or *Engineer*, type the name). *Undo* takes the last stroke back, *Clear* removes the signature. Press *Save*: the paper gets a number (SRV-0001...). With **both signatures the paper is locked**; *Remove the signatures and edit* asks first and opens it again (both must sign again). *Print* gives one A4 page with only the paper; *Save as picture* gives a PNG. A paper with one signature or none can be deleted; a signed one cannot until you remove the signatures.
+
+**An invoice for every cost.** *Finance > Invoices* lists every cost of the company with its invoice state: **No invoice**, **Invoice recorded** or **Invoice with its file**. The four counters at the top say how many costs have an invoice and how many are still missing. Press *Add invoice* on a cost: the cost is chosen for you; type the invoice number, the date, the amount (if it differs from the cost the screen says by how much), tick *Paid* and the date when it was paid, and add the file (a picture or a PDF). A cost has **one** invoice. The file is sealed in your repository like the other files. *Invoices report* (Finance > Financial reports) lists the costs that still have no invoice first.
+
+### Pictures from the internet (4.10)
+
+In a project's **Photos** tab (and next to the picture of a product) press **Add from the internet**. Choose where to search (**Wikimedia Commons**, or **Openverse** which shows only pictures that allow commercial use), type a word (English words find the most) and press *Search*. Press a picture to mark it (several for a project, one for a product), then *Add*. The picture is **copied into your project** and sealed like your own photos, so your clients never connect to those sites. The **author and the licence are written into the caption**; many licences ask you to name the author, so keep it. Look at the *Source page* before you use a picture in sales material: the licence is the author's, not ours. If a site says its free limit is reached, use the other source or wait; nothing is ever charged.
+
+### Loading screen, Settings in tabs and Versions (4.10)
+
+**Loading screen.** Settings > *Look* has three switches, for the client page and for this system: the **logo screen**, the **spinner** and the **grey placeholders**. *Show the loading screen now* previews it. **Settings** is now in tabs (*Company & portal*, *Look*, *Papers & labels*, *Business & codes*, *Data & device*, *All*) with a **Save bar that stays at the bottom of the screen**. **Versions** (Administration) shows the version you use, what each earlier version brought, and what is coming with its limits.
+
+**A QR code with your own text or a link** (designer of labels and receipts > *The QR code holds*), and **saved pictures now carry the fonts of the paper**, are described in the changelog.
 
 ### Labels and receipts (4.8)
 

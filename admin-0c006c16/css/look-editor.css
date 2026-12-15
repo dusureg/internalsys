@@ -1,0 +1,50 @@
+/* admin/css/look-editor.css  -  the theme editor and the documents look in Settings (the theme gallery, colour rows, the two-theme preview). Read only when Settings is opened, with js/views/look-editor.js */
+
+/* ---------------- theme gallery ---------------- */
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.skin{display:grid;gap:6px;align-content:start;text-align:start;padding:10px;min-height:44px;background:var(--card-2);border:var(--bw,1px) solid var(--line);border-radius:calc(12px*var(--rk,1));color:var(--text);cursor:pointer}
+.skin:hover{border-color:var(--line-2)}
+.skin[aria-checked=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.skin .hint{margin:0;font-size:12px}
+.skin-pal{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.skin-sw{display:flex;height:26px;border-radius:calc(6px*var(--rk,1));overflow:hidden;border:1px solid var(--line-2)}
+.skin-sw i{flex:1}
+
+/* ---------------- colours ---------------- */
+.lkbody{border:0;margin:0;padding:0;min-width:0}
+.lkbody:disabled{opacity:.5}
+.lkrow{display:grid;gap:4px}
+.lkrow .actions{align-items:center;flex-wrap:nowrap}
+.lkrow input[type=color]{width:56px;min-width:56px;height:44px;padding:2px;cursor:pointer}
+.lkrow input[id$=Hex]{max-width:120px;min-width:0}
+.lkrow input[aria-invalid=true]{border-color:var(--bad)}
+.lkrow-n{color:var(--muted)}
+
+/* ---------------- preview: one box per theme, each with its own colours (set inline by look-editor.js) ---------------- */
+.lkprevs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.lkprev{background:var(--bg);color:var(--text);border:var(--bw,1px) solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:10px;font-family:inherit}
+.lkprev p{margin:0;color:var(--muted)}
+.lkprev-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lkprev .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.lkprev .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+.lkprev .btn{pointer-events:none;border-radius:calc(10px*var(--rk,1))}
+.lkprev .btn.primary{background:linear-gradient(135deg,var(--btn-1),var(--btn-2));color:var(--btn-fg);border:var(--bw,1px) solid var(--btn-b)}
+.lkprev .lnk{color:var(--accent);text-decoration:underline}
+.lkchip{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line-2);vertical-align:middle;margin-inline-end:6px}
+.lkprev .badge{background:var(--accent-2);color:var(--accent-2-fg)}
+
+/* ---------------- documents ---------------- */
+.doclook-prev.paper{max-width:420px;width:100%;padding:16px;margin:0;display:grid;gap:8px;min-height:0}
+
+/* ---------------- icons ---------------- */
+.lkprev-ics{display:flex;gap:10px;color:var(--accent)}
+.lkprev[data-ics=bold] .ico svg{stroke-width:2.8}
+.lkprev[data-ics=soft] .ico svg{stroke-width:1.5}
+.lkprev[data-icz=sm] .ico svg{width:12px;height:12px}
+.lkprev[data-icz=lg] .ico svg{width:20px;height:20px}
+.lkicons{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.lkic{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.2fr);gap:8px;align-items:center}
+.lkic-pv{display:grid;place-items:center;width:34px;height:34px;border:var(--bw,1px) solid var(--line);border-radius:calc(8px*var(--rk,1));background:var(--card-2);color:var(--accent)}
+.lkic-pv .ico svg{width:18px;height:18px}
+.lkic-n{font-size:13px;overflow-wrap:anywhere}
+.lkic select{min-width:0}

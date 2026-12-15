@@ -33,7 +33,7 @@ const colSearchText = (r) => [r.rec.id, r.rec.client.name, r.rec.client.phone, r
 
 async function renderCollections(token) {
   if (!store) {
-    mount(notice(t('dash.loading'), t('dash.loadingSub'), 'info', { spinner: true }));
+    mount(notice(t('dash.loading'), t('dash.loadingSub'), 'info', { spinner: true, skel: 'table' }));
     try { await loadStore(); } catch (e) {
       if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] }));
       return;
@@ -75,6 +75,7 @@ function drawCollections() {
       h('div', { class: 'actions' }, encBadge(),
         h('button', { class: 'btn', type: 'button', id: 'btnColRefresh', onclick: () => { store = null; route(); } }, t('act.refresh')),
         can('reports') ? h('a', { class: 'btn', href: '#reports/collections', id: 'btnColPrint' }, t('ops.printReport')) : null)),
+    sectionTabs('finance', 'collections'),
     h('p', { class: 'hint' }, t('col.hint')),
     kpis(kpiTile('overdue', tot.overdue, 'neg'), kpiTile('week', tot.week, 'warn'), kpiTile('month', tot.month), kpiTile('undated', tot.undated, 'warn')),
     h('div', { class: 'card stack-sm' }, h('div', { class: 'filters3' }, search, filter), count, list)));

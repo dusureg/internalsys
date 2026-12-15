@@ -61,7 +61,8 @@ function drawReports() {
   if (sel.project && !(rec && rec.rec.projects.some((p) => p.sku === sel.project))) sel.project = '';
   let model = null; const area = h('div', { class: 'rp-area' });
   const draw = () => { model = buildReport(sel); area.replaceChildren(renderPaper(model)); };
-  const typeSel = selectEl(allowedReports().map((k) => [k, t('rp.type.' + k)]), sel.type, (v) => {
+  const scope = reportSection(sel.type); repLast[scope] = sel.type;                      // Finance or Documents: the strip of tabs, the heading and the list of types follow the type that is open
+  const typeSel = selectEl(allowedReports().filter((k) => reportSection(k) === scope).map((k) => [k, t('rp.type.' + k)]), sel.type, (v) => {
     Object.assign(sel, { type: v, cat: '', state: '' });
     const need = reportNeeds(v).filter((n) => !ops[n]);
     Promise.all([Promise.all(need.map((n) => loadOps(n))).then(() => refreshOpsAlerts()), prepReport(sel)]).then(drawReports, (e) => { toast(e.message, 'bad'); drawReports(); });
@@ -97,7 +98,8 @@ function drawReports() {
   const bPng = h('button', { class: 'btn', type: 'button', id: 'btnRpPng', onclick: () => downloadPng(model, bPng) }, t('rp.png'));
   draw();
   mount(h('section', { class: 'stack rp-page' },
-    h('div', { class: 'page-head rp-noprint' }, h('h1', {}, t('nav.reports')), encBadge()),
+    h('div', { class: 'page-head rp-noprint' }, h('h1', {}, t(scope === 'finance' ? 'nav.finReports' : 'nav.reports')), encBadge()),
+    sectionTabs(scope, 'reports'),
     h('div', { class: 'card stack-sm rp-noprint rp-bar' },
       h('div', { class: 'rp-filters' }, fld('rp.type', typeSel), fields),
       h('p', { class: 'hint' }, t(RP_HINT[sel.type] || 'rp.rangeHint')),

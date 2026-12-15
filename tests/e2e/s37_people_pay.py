@@ -31,6 +31,17 @@ def pay_row(pg, pid):
             'ded': num(cells[5]) if cells[5] != '—' else 0, 'gross': num(cells[6]), 'adv': num(cells[7]) if cells[7] != '—' else 0, 'net': num(cells[8])}
 
 
+def settle(pg, pid, **want):
+    """wait (up to 8 s) until the payroll row shows the wanted values: the sheet is redrawn a moment after the save on a slow machine"""
+    for _ in range(40):
+        try:
+            row = pay_row(pg, pid)
+            if all(row.get(k) == v for k, v in want.items()): return row
+        except Exception: pass
+        pg.wait_for_timeout(200)
+    return pay_row(pg, pid)
+
+
 def open_pay(pg, month=MON):
     pg.evaluate(f"location.hash = '#staff/payroll/{month}'"); pg.wait_for_selector('#payTable, #daySheet, .empty', timeout=40000); pg.wait_for_timeout(300)
 
@@ -89,12 +100,15 @@ def run(S):
     details(pg, C)
     pg.select_option('#entType', 'work'); pg.select_option('#entDays', '0.5'); pg.fill('#entDate', FIRST); pg.click('#btnAddEntry'); toast_text(pg, 'Saved')
     pg.wait_for_selector('#payTable')
+    settle(pg, C, base=600)
     r.check('half a day more makes 600 for the daily person', pay_row(pg, C)['base'] == 600, str(pay_row(pg, C)))
     pg.click(f'button[data-pid="{C}"]') if pg.locator('#personPay').count() == 0 else None
     pg.select_option('#adjType', 'deduction'); pg.fill('#adjAmount', '50'); pg.fill('#adjNote', 'Late'); pg.click('#btnAddAdj'); toast_text(pg, 'Saved'); pg.wait_for_selector('#payTable')
+    settle(pg, C, ded=50, gross=550)
     r.check('a deduction of 50 lowers the daily person to 550', pay_row(pg, C)['ded'] == 50 and pay_row(pg, C)['gross'] == 550, str(pay_row(pg, C)))
     details(pg, B) if pg.locator(f'button[data-pid="{B}"]').inner_text().strip() != 'Close' else None
     pg.select_option('#adjType', 'bonus'); pg.fill('#adjAmount', '200'); pg.click('#btnAddAdj'); toast_text(pg, 'Saved'); pg.wait_for_selector('#payTable')
+    settle(pg, B, bonus=200, gross=700)
     r.check('a bonus of 200 lifts the hourly person to 700', pay_row(pg, B)['bonus'] == 200 and pay_row(pg, B)['gross'] == 700, str(pay_row(pg, B)))
     # overtime of the monthly person: 5 h x 1.5 x 38.46
     pg.click(f'button[data-pid="{A}"]'); pg.wait_for_selector('#personPay')

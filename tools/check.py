@@ -22,7 +22,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 WRITE_CODEMAP = '--write-codemap' in sys.argv
 
 FORBIDDEN_IN_CLIENT = ['api.github.com', 'deriveVaultKey', 'data/private', 'github_pat', 'putFile', 'vaultSeal', 'wrapMaster',
-                       'dsp.config.v1', 'loadCfg', 'needMaster', 'sealObj', 'openObj', 'toPublic']
+                       'dsp.config.v1', 'loadCfg', 'needMaster', 'sealObj', 'openObj', 'toPublic', 'commons.wikimedia.org', 'api.openverse.org', 'upload.wikimedia.org']
 RESERVED = {'window', 'self', 'document', 'location', 'top', 'parent', 'frames', 'opener', 'closed', 'length', 'name', 'status', 'event',
             'history', 'screen', 'open', 'close', 'stop', 'print', 'find', 'focus', 'blur', 'confirm', 'alert', 'prompt', 'fetch', 'origin',
             'external', 'performance', 'crypto', 'navigator', 'console', 'scroll', 'scrollTo', 'scrollBy', 'postMessage', 'localStorage'}
@@ -79,8 +79,11 @@ LAZY = []
 if os.path.isfile(os.path.join(ROOT, ADMIN, 'js/lazy.js')):
     LAZY = [ADMIN + '/' + f for f in re.findall(r"'((?:js|css|i18n)/[\w./-]+\.(?:js|css))'", read(ADMIN + '/js/lazy.js'))]
 
+# the look files both pages read on demand (assets/js/core/look.js asks for them when a theme other than Classic is in use): checked like the files of each page, after it
+SHARED_LAZY = [f for f in ('assets/js/core/skins.js', 'assets/js/core/icons-more.js', 'assets/css/skins.css') if os.path.isfile(os.path.join(ROOT, f))]
+
 section('pages')
-all_referenced = set()
+all_referenced = set(SHARED_LAZY)
 for k, (html, scripts, styles) in assets.items():
     missing = [f for f in scripts + styles if not os.path.isfile(os.path.join(ROOT, f))]
     all_referenced.update(scripts + styles + (LAZY if k == 'admin' else []))
@@ -90,9 +93,10 @@ for k, (html, scripts, styles) in assets.items():
     script_src = re.search(r"script-src ([^;]+)", csp.group(1)).group(1) if csp else ''
     (ok if csp and "'unsafe-inline'" not in script_src and "'unsafe-eval'" not in script_src else bad)(f'{PAGES[k]}: strict CSP (no inline or eval scripts)')
     (ok if 'noindex' in html else bad)(f'{PAGES[k]}: robots noindex')
-if LAZY:
-    h_, s_, st_ = assets['admin']
-    assets['admin'] = (h_, s_ + [f for f in LAZY if f.endswith('.js')], st_ + [f for f in LAZY if f.endswith('.css')])
+for k in list(assets):
+    h_, s_, st_ = assets[k]
+    more = [f for f in SHARED_LAZY] + ([f for f in LAZY] if k == 'admin' else [])
+    assets[k] = (h_, s_ + [f for f in more if f.endswith('.js')], st_ + [f for f in more if f.endswith('.css')])
 sources = [p.replace(os.sep, '/') for p in glob.glob(os.path.join(ROOT, '**', '*'), recursive=True)
            if os.path.isfile(p) and p.endswith(('.js', '.css')) and not any(s in p for s in ('/tests/', '/tools/', '/vendor/', '/node_modules/'))]
 sources = [os.path.relpath(p, ROOT).replace(os.sep, '/') for p in sources]
@@ -115,10 +119,14 @@ else:
         font = (re.search(r'font-src ([^;]+)', csp) or [None, ''])[1]
         g_in = 'https://fonts.googleapis.com' in style and 'https://fonts.gstatic.com' in font
         g_out = 'fonts.googleapis.com' not in style and 'fonts.gstatic.com' not in font
+        conn = (re.search(r'connect-src ([^;]+)', csp) or [None, ''])[1]
         if FONTS_MODE == 'google':
             (ok if g_in else bad)(f'{PAGES[k]}: CSP allows Google Fonts (style-src and font-src)')
+            if k == 'admin':
+                (ok if 'https://fonts.googleapis.com' in conn and 'https://fonts.gstatic.com' in conn else bad)(f'{PAGES[k]}: connect-src may read the Google font files (a saved picture carries its fonts)')
         else:
             (ok if g_out and "'self'" in font else bad)(f'{PAGES[k]}: CSP has no Google Fonts address and font-src is self')
+            (ok if 'fonts.googleapis.com' not in conn and 'fonts.gstatic.com' not in conn else bad)(f'{PAGES[k]}: connect-src has no Google Fonts address either')
     if FONTS_MODE == 'self':
         css_path = os.path.join(ROOT, 'assets/css/fonts.css')
         if not os.path.isfile(css_path):
@@ -135,6 +143,17 @@ else:
             (bad if pl is None or [f for f in pl if not os.path.isfile(os.path.join(ROOT, 'assets/fonts', f))] else ok)('guard.js FONT_PRELOAD names existing files')
     base = read('assets/css/base.css')
     (ok if '"IBM Plex Sans"' in base and '"IBM Plex Sans Arabic"' in base else bad)('base.css font stacks name both IBM Plex families')
+
+# --------------------------------------------------------------------------------------------- pictures from the internet
+section('pictures from the internet (search sites)')
+IMG_HOSTS = ['https://commons.wikimedia.org', 'https://upload.wikimedia.org', 'https://api.openverse.org']
+for k, (html, _s, _c) in assets.items():
+    conn = (re.search(r'connect-src ([^;]+)', re.search(r'Content-Security-Policy"\s+content="([^"]+)"', html).group(1)) or [None, ''])[1]
+    have = [x for x in IMG_HOSTS if x in conn]
+    if k == 'admin':
+        (ok if len(have) == len(IMG_HOSTS) else bad)(f'{PAGES[k]}: connect-src may ask the three picture search addresses ({len(have)} of {len(IMG_HOSTS)})')
+    else:
+        (ok if not have else bad)(f'{PAGES[k]}: connect-src has no picture search address (the client never connects to those sites)')
 
 # --------------------------------------------------------------------------------------------- syntax + analysis
 section('syntax (ES2018)')

@@ -12,7 +12,7 @@
 async function ensureOps(token, names) {
   const need = names.filter((n) => !ops[n]);
   if (!need.length && session.settings) return token === routeToken;
-  mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true }));
+  mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' }));
   try { await loadSettings(); await Promise.all(need.map((n) => loadOps(n))); refreshOpsAlerts(); } catch (e) {
     if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] }));
     return false;

@@ -171,6 +171,6 @@ def run(S):
     pg.click('#btnLang'); pg.wait_for_function("() => document.documentElement.lang === 'en'")
     r.check('switching back keeps the same report', pg.input_value('#rpType') == 'inventory')
     # the original four reports still work
-    pg.select_option('#rpType', 'finance'); r.check('the original finance report is unchanged and its filters are back', pg.locator('#rpClient').count() == 1 and pg.locator('#rpCat').count() == 0 and 'Finance report' in pg.inner_text('#rpTitle'))
+    open_report(pg, 'finance'); r.check('the original finance report is unchanged and its filters are back', pg.locator('#rpClient').count() == 1 and pg.locator('#rpCat').count() == 0 and 'Finance report' in pg.inner_text('#rpTitle'))
     pg.evaluate("location.hash = '#dashboard'"); pg.wait_for_selector('#btnNewClient')
     pg.remove_listener('dialog', on_dialog)

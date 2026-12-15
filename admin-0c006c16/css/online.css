@@ -1,0 +1,13 @@
+/* css/online.css  -  the window "Pictures from the internet": the search bar, the grid of results and the chosen mark. Read only when the window is opened (js/lazy.js 'online') */
+dialog.ol{width:min(900px,96vw)}
+.olbar{display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr) auto;gap:8px;align-items:center}
+@media (max-width:640px){.olbar{grid-template-columns:minmax(0,1fr) auto}.olbar select{grid-column:1/-1}}
+.olgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:2px}
+.olgrid:empty{display:none}
+.olt{border:var(--bw,1px) solid var(--line);border-radius:calc(10px*var(--rk,1));overflow:hidden;background:var(--card-2);display:grid;align-content:start;min-width:0}
+.olt .olimg{padding:0;border:0;border-radius:0;background:var(--bg-2);aspect-ratio:4/3;display:block;width:100%;cursor:pointer}
+.olt img{width:100%;height:100%;object-fit:cover;display:block}
+.olt[data-on="1"]{outline:3px solid var(--accent);outline-offset:-3px}
+.olt .olimg:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.olcap{display:grid;gap:2px;padding:6px 8px;font-size:12.5px;overflow-wrap:anywhere}
+.oltitle{font-weight:600}

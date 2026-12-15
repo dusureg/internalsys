@@ -3,15 +3,15 @@
 
 :root,[data-theme=dark]{
   --bg:#0f172a;--bg-2:#0b1224;--card:#1e293b;--card-2:#17233a;--line:#334155;--line-2:#475569;
-  --text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#2563eb;
+  --text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--accent-2:#2563eb;--accent-2-fg:#fff;--btn-fg:#fff;
   --ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--input:#0f172a;--glow:#1b2a4e;
-  --shadow:0 10px 30px rgba(2,6,23,.35);--radius:14px;
+  --shadow:0 10px 30px rgba(2,6,23,.35);--radius:calc(14px*var(--rk,1));
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 [data-theme=light]{
   --bg:#f1f5f9;--bg-2:#e2e8f0;--card:#ffffff;--card-2:#f8fafc;--line:#cbd5e1;--line-2:#94a3b8;
-  --text:#0f172a;--muted:#475569;--accent:#0369a1;--accent-2:#2563eb;
-  --ok:#166534;--warn:#92400e;--bad:#b91c1c;--input:#ffffff;--glow:#dbeafe;
+  --text:#0f172a;--muted:#475569;--accent:#0369a1;--accent-2:#2563eb;--accent-2-fg:#fff;--btn-fg:#fff;
+  --ok:#14532d;--warn:#78350f;--bad:#991b1b;--input:#ffffff;--glow:#dbeafe;
   --shadow:0 6px 20px rgba(15,23,42,.08);
 }
 /* Fonts: IBM Plex Sans for English, IBM Plex Sans Arabic for Arabic (each also carries the other script's fallback). Loaded by assets/js/guard.js. */
@@ -37,7 +37,7 @@ code,.mono{font-family:var(--mono)}
 .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
   padding:10px clamp(16px,4vw,32px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700}
-.logo{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#06142e;background:linear-gradient(135deg,#38bdf8,#2563eb)}
+.logo{width:28px;height:28px;border-radius:calc(8px*var(--rk,1));display:grid;place-items:center;color:#06142e;background:linear-gradient(135deg,#38bdf8,#2563eb)}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 /* phones: the bar scrolls away with the page, so it does not take a third of the screen */
 @media (max-width:700px){.topbar{position:static;padding:8px 14px;gap:6px 10px}}
@@ -47,10 +47,18 @@ html.client-mode .admin-only{display:none!important}
 .secure-banner{align-items:center;gap:8px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700;color:var(--accent);
   background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
 
-main{max-width:1120px;margin:0 auto;padding:clamp(16px,3vw,32px);display:block}
-.stack{display:grid;gap:20px} .stack-sm{display:grid;gap:12px}
+main{max-width:1120px;margin:0 auto;padding:calc(clamp(16px,3vw,32px)*var(--dn,1));display:block}
+.stack{display:grid;gap:calc(20px*var(--dn,1))} .stack-sm{display:grid;gap:calc(12px*var(--dn,1))}
 .page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .layout{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
 @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
 .back{display:inline-block;margin-bottom:6px;color:var(--muted);text-decoration:none;font-weight:600}
 .back:hover{color:var(--text)}
+
+/* the logo screen: guard.js puts data-splash on <html> before the first paint (the last choice, logo and name are kept by brand.js) and takes it away when the first screen is drawn */
+html[data-splash]::before{content:'';position:fixed;inset:0;z-index:2147483000;background:var(--bg,#0f172a);pointer-events:none;transition:opacity .3s}
+html[data-splash]::after{content:attr(data-sname);position:fixed;z-index:2147483001;left:50%;top:50%;width:min(240px,70vw);height:110px;margin:-55px 0 0 calc(min(240px,70vw)/-2);display:grid;place-items:center;text-align:center;font-weight:700;font-size:34px;letter-spacing:.04em;color:var(--text,#e2e8f0);pointer-events:none;animation:splashPulse 1.6s ease-in-out infinite;transition:opacity .3s}
+html[data-slogo]::after{content:'';background:var(--splash-logo) center/contain no-repeat}
+html[data-splash=done]::before,html[data-splash=done]::after{opacity:0;animation:none}
+@keyframes splashPulse{50%{opacity:.55}}
+@media print{html[data-splash]::before,html[data-splash]::after{display:none}}

@@ -45,7 +45,7 @@ def run(S):
     r.check('decrypted client snapshot contains only whitelisted fields', set(pub) <= ALLOWED_TOP and all(set(p) <= ALLOWED_PROJ for p in pub['projects']), str(set(pub) - ALLOWED_TOP))
     r.check('snapshot has no costs/notes/secret/email/address anywhere', not [k for k in ('costs', 'internalNotes', 'secret', 'email', 'address', 'notes', 'cogs', 'opex') if f'"{k}"' in plain])
     r.check('wrong key cannot decrypt the snapshot', cp.evaluate(DECRYPT_JS, {'payload': payload, 'secret': 'AAAA-BBBB-CCCC-DDDD', 'id': cid}) == '')
-    r.check('client browser made no api.github.com calls and stores nothing', not [x for x in mock.reqlog if x[0] == 'client' and 'api.github.com' in x[2]] and cp.evaluate('localStorage.length') == 0)
+    r.check('client browser made no api.github.com calls and keeps nothing but saved copies of public / encrypted files and the look of the loading screen (no key, no text of the project)', not [x for x in mock.reqlog if x[0] == 'client' and 'api.github.com' in x[2]] and cp.evaluate("Object.keys(localStorage).filter(k => !k.startsWith('dsp.c.') && k !== 'dsp.recent' && k !== 'dsp.look.c' && k !== 'dsp.ld.c').length") == 0 and secret not in cp.evaluate("JSON.stringify(localStorage)"))
 
     # ---- photos
     cp.locator('#photosCard').scroll_into_view_if_needed()      # thumbnails are loaded when they come near the screen

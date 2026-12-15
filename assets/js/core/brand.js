@@ -1,7 +1,7 @@
 /**
  * assets/js/core/brand.js  -  DUSUR logo, public company profile, contact links
  * The default logo, the sanitising whitelist for data/public/brand.json, applyBrand() for the header, wa.me / tel / mailto links,
- * and skuKey() (one-way hash used by the live-search index).
+ * skuKey() (one-way hash used by the live-search index), and the pause / stop notice (accessClean, accessLive, portalPause) that both sites read.
  * Loaded by: both pages
  */
 'use strict';
@@ -13,7 +13,7 @@ const LOGO_MARK = '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" a
 const LOGO_FULL = (name) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 56" width="250" height="56"><rect x="4" y="4" width="48" height="48" rx="11" fill="#1c5cab"/><path fill="#fff" fill-rule="evenodd" d="M19 15h9.6c7.6 0 12.4 5 12.4 13s-4.8 13-12.4 13H19zm6.2 6v14h3.3c4 0 6.3-2.7 6.3-7s-2.3-7-6.3-7z"/><rect x="13" y="26" width="14" height="4.4" rx="2.2" fill="#eb6834"/><text x="64" y="38" font-family="Segoe UI, system-ui, Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="3" fill="#0d366b">' +
   String(name).replace(/[<>&"]/g, '') + '</text></svg>';
 
-const BRAND_DEFAULT = () => ({ name: { en: 'DUSUR', ar: 'DUSUR' }, tagline: { en: '', ar: '' }, phone: '', whatsapp: '', email: '', website: '', address: '', logo: '', rating: true, inbox: '', look: { fontEn: 'plex', fontAr: 'plex', accent: '' } });
+const BRAND_DEFAULT = () => ({ name: { en: 'DUSUR', ar: 'DUSUR' }, tagline: { en: '', ar: '' }, phone: '', whatsapp: '', email: '', website: '', address: '', logo: '', rating: true, inbox: '', look: LOOK_DEFAULT() });
 let brand = BRAND_DEFAULT();
 
 // the only place a client's rating may be posted to: a Google Apps Script web app of the company (see docs/INBOX.md)
@@ -23,8 +23,8 @@ function sanitizeBrand(j) {
   const d = BRAND_DEFAULT(), s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
   const bi = (o, dflt) => ({ en: s(o && o.en, 80) || dflt.en, ar: s(o && o.ar, 80) || dflt.ar });
   j = j && typeof j === 'object' ? j : {};
-  const logo = s(j.logo, 220000);
-  return {
+  const logo = s(j.logo, 220000), portal = accessClean(j.portal, false), ld = normLoadFx(j.loading), ldOff = !ld.splash || !ld.spinner || !ld.skeleton;
+  return Object.assign({
     name: bi(j.name, d.name), tagline: { en: s(j.tagline && j.tagline.en, 120), ar: s(j.tagline && j.tagline.ar, 120) },
     phone: s(j.phone, 30).replace(/[^\d+\s()-]/g, ''), whatsapp: s(j.whatsapp, 20).replace(/\D/g, ''),
     email: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s(j.email, 120)) ? s(j.email, 120) : '',
@@ -34,7 +34,38 @@ function sanitizeBrand(j) {
     rating: j.rating !== false,
     inbox: INBOX_RE.test(s(j.inbox, 300)) ? s(j.inbox, 300) : '',
     look: normLook(j.look),
-  };
+  }, portal ? { portal } : {}, ldOff ? { loading: ld } : {});
+}
+// A pause or stop notice. It is published without any key (in brand.json for the whole portal, in a client's own file for one client), so it holds only a state, a short note in both
+// languages and, for a pause, the day it ends. A paused notice with a day stops counting from that day (by the date of the device that reads it).
+function accessClean(a, stop) {
+  if (!a || typeof a !== 'object' || (a.state !== 'paused' && !(stop && a.state === 'stopped'))) return null;
+  const s = (v) => (typeof v === 'string' ? v.trim().slice(0, 300) : ''), day = s(a.until);
+  return { state: a.state, note: { en: s(a.note && a.note.en), ar: s(a.note && a.note.ar) }, until: a.state === 'paused' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '' };
+}
+function accessLive(a) {
+  if (!a || a.state !== 'paused' || !a.until) return a || null;
+  const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return today >= a.until ? null : a;
+}
+const portalPause = () => accessLive(accessClean(brand.portal, false));                                    // the whole portal paused by the company? (the notice, or null)
+// ---- the loading screen (guard.js shows it before anything else is read): a logo splash, a spinner and grey placeholders. Each can be switched off in Settings; the client page reads the choice
+// from the public company profile (brand.loading), the admin site from its sealed settings (settings.loadFx). The last choice is kept on the device so the next visit paints it at once.
+const LOADFX_DEFAULT = () => ({ splash: true, spinner: true, skeleton: true });
+function normLoadFx(j) { const d = LOADFX_DEFAULT(); j = j && typeof j === 'object' ? j : {}; Object.keys(d).forEach((k) => { if (typeof j[k] === 'boolean') d[k] = j[k]; }); return d; }
+const loadFxNow = () => (typeof adminLoadFxNow === 'function' ? adminLoadFxNow() : normLoadFx(brand.loading));          // null on the admin site while its settings are still sealed
+function loadFxApply() {
+  const fx = loadFxNow(), d = document.documentElement; if (!fx) return;
+  [['spinner', 'data-fx-spin'], ['skeleton', 'data-fx-skel']].forEach((x) => { if (fx[x[0]]) d.removeAttribute(x[1]); else d.setAttribute(x[1], 'off'); });
+  const nm = brand.name || {};
+  try { localStorage.setItem('dsp.ld.' + (lookIsAdmin() ? 'a' : 'c'), JSON.stringify({ s: fx.splash ? 1 : 0, p: fx.spinner ? 1 : 0, k: fx.skeleton ? 1 : 0, n: { en: String(nm.en || '').slice(0, 40), ar: String(nm.ar || '').slice(0, 40) }, l: brand.logo && brand.logo.length <= 60000 ? brand.logo : '' })); } catch (_) { /* private mode: the next visit starts with the defaults */ }
+}
+// "Show the loading screen" (Settings): the splash for two seconds with the current logo and name, whatever the switches say
+function loadFxPreview() {
+  const d = document.documentElement; if (d.hasAttribute('data-splash')) return;
+  if (brand.logo) { d.style.setProperty('--splash-logo', 'url("' + brand.logo + '")'); d.setAttribute('data-slogo', '1'); }
+  d.setAttribute('data-sname', brandName().slice(0, 40)); d.setAttribute('data-splash', 'on');
+  setTimeout(() => { d.setAttribute('data-splash', 'done'); setTimeout(() => { ['data-splash', 'data-sname', 'data-slogo'].forEach((a) => d.removeAttribute(a)); d.style.removeProperty('--splash-logo'); }, 350); }, 2000);
 }
 const brandName = () => L(brand.name) || 'DUSUR';
 function brandMarkNode(size) {
@@ -44,7 +75,8 @@ function brandMarkNode(size) {
 function applyBrand() {
   const m = $('#brandMark'); if (m) m.replaceChildren(brandMarkNode(34));
   const n = $('#brandName'); if (n) n.textContent = brandName();
-  applyLook(brand.look);
+  if (typeof adminLookNow === 'function') { const l = adminLookNow(); if (l) applyLook(l); } else applyLook(brand.look);              // the admin site can have a look of its own
+  loadFxApply();
 }
 const rawUrl = (where, path) => 'https://raw.githubusercontent.com/' + encodeURIComponent(where.user) + '/' + encodeURIComponent(where.repo) + '/HEAD/' + path.split('/').map(encodeURIComponent).join('/');
 
@@ -84,6 +116,8 @@ Object.assign(ICONS, {
   refresh: SVG('<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>'),
   shield: SVG('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
   key: SVG('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'),
+  clock: SVG('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  pause: SVG('<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'),
 });
 
 // Rating pipeline: the client's rating travels as an encrypted code, readable only with that client's secret key.

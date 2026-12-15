@@ -55,7 +55,12 @@ A client ID in a URL must match `^[A-Za-z0-9_-]{3,40}$`.
   "email": "hello@example.com", "website": "https://example.com",
   "address": "", "logo": "<data: URL or empty>", "rating": true,
   "inbox": "https://script.google.com/macros/s/<id>/exec   (or empty: see docs/INBOX.md)",
-  "look": { "fontEn": "plex|inter|roboto|opensans|lato|poppins|system", "fontAr": "plex|cairo|tajawal|almarai|kufi|naskh|amiri|system", "accent": "#rrggbb or empty" }   (4.5, optional)
+  "look": { "skin": "classic|corporate|minimal|material|glass|neumorph|darkent|scandi|industrial|swiss|bento|datadense|neobrutal|fluent|apple|command",
+            "fontEn": "skin|plex|inter|roboto|…|system", "fontAr": "skin|plex|cairo|tajawal|almarai|…|system",
+            "main": { "dark": "#rrggbb or empty", "light": "#rrggbb or empty" }, "second": { "dark": "", "light": "" },
+            "radius": "|sharp|soft|round", "density": "|compact|cozy|roomy", "nav": "|side|rail|top", "dash": "|cards|bento|dense|list",
+            "icStyle": "|line|bold|soft", "icSize": "|sm|md|lg", "icons": { }   (client page: always empty) },   (4.5 optional; the 4.9 shape; "accent" of 4.5 is read as the main colour of both modes)
+  "portal": { "state": "paused", "note": { "en": "", "ar": "" }, "until": "YYYY-MM-DD or empty" }   (4.9, optional: the whole portal is paused)
 }
 ```
 
@@ -76,6 +81,8 @@ File content:
 ```json
 { "payload": "U2FsdGVkX1+...base64..." }
 ```
+
+4.9 adds an optional plain `access` notice next to the payload (it is plain on purpose: the client page must be able to say *paused* before a key is typed): `{ "payload": "…", "access": { "state": "paused", "note": { "en": "…", "ar": "…" }, "until": "YYYY-MM-DD or empty" } }`. A **stopped** client has no payload at all: `{ "access": { "state": "stopped", "note": { "en": "…", "ar": "…" } } }`. A notice holds only a state, a short note in both languages (300 characters each) and an end day; it never holds a name, an amount or a key. A file without `access` is active (every older file).
 
 Decrypted (`dscl/2`). This is the **only** data a client can ever see; it is built by `toPublic()` and contains no costs, no internal notes, no secret, no profit:
 
@@ -170,6 +177,8 @@ Finance definitions (`core/domain.js`): revenue = `price`; COGS = costs whose `t
 
 4.7 adds two optional objects. `"control"` holds the sessions and the pay rules: `idleDefault` (minutes, 5 to 480, default 30), `roles` (role id or `owner` -> `{ idle (0 = device setting), shiftId, closeAtEnd, grace (minutes), outside: "allow|block" }`), `shifts` (at most 6: `{ id, name: { en, ar }, start "HH:MM", end "HH:MM" }`, the end must be after the start: a shift cannot cross midnight), `workDays` (0 = Sunday; default Saturday to Thursday), `ping` (minutes between "last seen" writes, 5 to 60) and `pay` (`monthDays` 26, `dayHours` 8, `otDay` 1.5, `otRest` 2, `round` 15, `minOt` 15, `toFinance` true). `"tech"` holds the technical switches: `features` (one flag per `FEATURE_KEYS`: suppliers, inventory, logistics, finance, collections, contracting, labels, staff; a missing key means on), `videoMb`, `fileMb` (1 to 50, default 24), `accessWatch` (seconds between checks that a team member is still allowed in, 30 to 900, default 120) and `siteUrl` (an `https://` address that share links are built from; empty = the address in use). Both are completed by `normControl` and `normTech` in `staff-data.js`; a repository without them behaves with these defaults.
 
+4.9 adds two optional sealed objects. `"adminLook"` is `{ "own": false, "look": { …the same shape as `brand.look`… } }`: with `own` true the admin site wears this look, otherwise the client portal's. `"docLook"` is `{ "main": "#rrggbb or empty", "second": "#rrggbb or empty", "fontEn": "…", "fontAr": "…" }`: the colours and fonts of reports, charts, the Excel header and **new** labels. Both go through whitelists on load (`normAdminLook`, `normDocLook`), are part of the settings export and import (`systemLook`, `docLook`), and nothing in them is secret except that they are sealed with the other private settings.
+
 4.8 adds one optional object. `"labelKinds"` holds the designs of the Labels screen, one per kind (`project`, `part`, `inventory`, `shipment`, `receipt`), each only when saved with *Save as default*: `{ "size": "p50x30", "length": 6, "w": 50, "h": 30, "fields": ["logo", "sku", ...] (in the order printed), "slogan": "", "copies": 1, "bg": "#ffffff", "fg": "#000000", "accent": "#555555", "font": "sans", "scale": 100, "align": "start", "border": "thin", "extra": [{ "text": "...", "b": false, "i": false, "size": "m", "align": "start" }], "mode": "page" }`. Sizes: `sq`, `strip`, `p50x30`, `p70x40`, `p100x60`, `p100x150`, `custom` (labels) or `a4`, `a5`, `roll80` (receipts); fonts `sans`, `serif`, `mono`, `rounded`; borders `none`, `thin`, `thick`, `round`; `scale` 70 to 160; at most six `extra` paragraphs of 160 characters; colours `#rrggbb`. Whatever is read is checked again (`lkNorm()`): an unknown value is replaced by the default, so a hand-edited file cannot break the screen. A page older than 4.8 keeps the object untouched when it saves other settings.
 
 ### Codes on labels and numbers of receipts (4.8, not stored)
@@ -233,6 +242,33 @@ Same envelope and list shape as the other `ops` files (`seq` never reuses an id)
 `kind` decides the side of the Finance screen: **direct** = production cost shared by the work (category from the BOM cost categories, e.g. materials, labour), **indirect** = overhead (`rent, utilities, salaries, marketing, vehicles, maintenance, insurance, taxes, depreciation, software, other`). A recurring expense counts once per month (or year) from `date` up to `until` or the end of the current month, never into the future. Derived and never stored: the period totals, the share of each project, the break-even point (`finCompute()` in `fin-data.js`).
 
 4.7 adds one optional field to an expense, `"discount": 0` (what the supplier took off the invoiced `amount`; at most the amount). Finance counts the **net** (`amount - discount`, `expNet` in `ops-data.js`); the invoiced amount stays visible on the record. A guest or hospitality expense is an ordinary expense of kind `indirect` and category `hospitality`. A shipment (`logistics.json`) gains `"fin": "none|direct|indirect"`: how its cost reaches Finance. Old shipments read as `none`, so no past figure changes; a new shipment starts as `direct`.
+
+## `data/private/ops/service.json` (sealed, 4.10)
+
+Same envelope and list shape as the other `ops` files (`seq` never reuses an id). Ids `SRV-0001`. One record is one **service paper** (a repair, an installation or a delivery) with the two signatures drawn on the screen:
+
+```json
+{ "id": "SRV-0001", "kind": "repair|installation|delivery", "date": "YYYY-MM-DD", "clientId": "DS-CL-1234 or empty", "clientName": "", "project": "SKU or empty",
+  "phone": "", "address": "", "title": "", "problem": "", "work": "",
+  "lines": [ { "id": "", "name": "", "qty": 2, "note": "" } ],
+  "result": "done|followup|cancelled", "followUp": "YYYY-MM-DD or empty", "notes": "",
+  "client": { "name": "", "sig": { "s": [ [x, y, x, y, ...] ] } , "at": "ISO" },
+  "worker": { "name": "", "role": "worker|engineer", "sig": null, "at": "" },
+  "createdAt": "ISO", "updatedAt": "ISO" }
+```
+
+A signature is a list of **strokes**, each a flat list of whole numbers `x, y` in a drawing area of 600 x 200 units (at most 40 strokes of 360 points, so a signature stays below a few kilobytes); it is a drawing kept as points, never a picture. A paper with a `sig` on both sides is **locked** by the screen (the file itself is only data: the lock is a rule of the app). A client who is not in the records has an empty `clientId` and keeps the name that was typed.
+
+## `data/private/ops/invoices.json` (sealed, 4.10)
+
+Same envelope and list shape. Ids `INV-0001`. One record is the **invoice of one cost**:
+
+```json
+{ "id": "INV-0001", "ref": "V-EXP-0007", "no": "A-1001", "date": "YYYY-MM-DD", "due": "YYYY-MM-DD or empty", "amount": 690, "paid": true, "paidOn": "YYYY-MM-DD or empty",
+  "party": "supplier or other party", "notes": "", "files": [ { "id": "f...", "name": "", "mime": "", "size": 0 } ], "createdAt": "ISO", "updatedAt": "ISO" }
+```
+
+`ref` is the **cost code** of the cost feed (`V-` plus the id of an expense, a shipment cost, a project cost line or a payroll line; the same codes as the receipts), and there is **one invoice per cost**. The files are sealed in `data/private/files/` like the other attachments (`files` lists their ids). `amount` may differ from the cost; the screen shows the difference.
 
 ## `data/private/team.json` (sealed, 4.4)
 
@@ -365,7 +401,9 @@ Lets a second device join without retyping owner, repository and token. `salt`, 
 ## Compatibility
 
 - The formats above are unchanged from the single-file version of the portal; a repository created by it keeps working with this layout.
+- 4.9 only **adds** things: the optional sealed `settings.adminLook` and `settings.docLook`, the optional `brand.look` fields (`skin`, `main`, `second`, `radius`, `density`, `nav`, `dash`, `icStyle`, `icSize`, `icons`) and `brand.portal`, and the optional `access` notice of a client file (a stopped client has a file without a payload). Older pages read a newer file without damage (they ignore what they do not know) except that a **stopped** client (a file without a payload) cannot be opened by a 4.8 page, which shows its ordinary error instead of the notice. Going back to 4.8 loses the themes, the document colours and the pause notices; nothing else.
 - 4.8 only **adds** one thing: the optional `settings.labelKinds`. Nothing else changed in any file; a repository goes back to 4.7 without damage (the Labels screen is then the one-project screen of 4.6).
+- 4.10 only **adds** things: `ops/service.json`, `ops/invoices.json`, and a loading-screen block (`ld`: `splash`, `spinner`, `skeleton`) inside the two existing look settings. A repository with none of them behaves exactly as before, and an older version ignores them.
 - 4.7 only **adds** things: `ops/people.json`, `staff/pay-YYYY-MM.json`, `staff/att/YYYY-MM/<id>.json`, the optional `settings.control` and `settings.tech`, an expense's `discount` and a shipment's `fin`. A repository without them behaves like 4.6 (no staff, no limits, no shift). Going back to 4.6 loses nothing, but 4.6 pages do not know `settings.control` and `settings.tech` and would drop them the next time settings are saved from that page: use 4.7 on every device that saves settings.
 - 4.6 only **adds** things: `files/*.bin`, a client's `<id>.v` and `<id>.d` files, a project's `downloads`, photo kinds `video` and `vlink`, a schedule row's `deposit`, the contract fields `tpl`, `own`, `terms`, `status`, `issuedAt` and `signedAt`, the settings `labels`, `brands` and `contract.templates`, an inventory item's `brandId`, `thumb` and `image`, and `files` on expenses and shipments. An older page ignores them (and a page of 4.5 that saves a record drops the fields it does not know, so use 4.6 on every device that edits). Going back to 4.5 loses nothing in the repository; the new files are then simply not shown.
 - 4.5 only **adds** things: `profiles/`, `team.json.ownerLogin` and a key file with `owner: true`, the optional `settings.codes`, `settings.paper` and `settings.costCats`, `brand.look`, a project's `schedule` (private record and client snapshot), a BOM line's `itemId` and `issued`, a client's and a supplier's `whatsapp`, a supplier's and a shipment's `code`. Older pages ignore them. A repository can go back to 4.4, but a 4.4 page that saves a project or the settings rewrites them without the 4.5 fields, so use 4.5 on every device that edits.

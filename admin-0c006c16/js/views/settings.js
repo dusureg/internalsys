@@ -1,6 +1,6 @@
 /**
  * <admin>/js/views/settings.js  -  Settings screen
- * Company profile (public), business defaults, this device, project types.
+ * Two sections: the client portal (company profile, its look, the access switch, the inbox) and this system (its look, document colours, labels, business defaults, codes, contract, this device, project types).
  * Loaded by: admin page
  */
 'use strict';
@@ -26,16 +26,22 @@ async function logoFromFile(file) {
   throw new Error(t('set.logoBig'));
 }
 
+// the groups of settings (tabs); the last one opened is remembered on this device, "All" is the whole page in one
+const SET_TABS = ['company', 'look', 'papers', 'business', 'data', 'all'];
+let setTab = '';
 async function renderSettings(token, keep) {
+  { const m = /^#settings\/([a-z]+)/.exec(location.hash); setTab = m && SET_TABS.includes(m[1]) ? m[1] : setTab || ls.get('dsp.setTab') || ''; }
   if (!session.settings) {
     mount(notice(t('act.loading'), '', 'info', { spinner: true }));
     try { await loadSettings(); } catch (e) { if (token !== routeToken) return; return mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }
     if (token !== routeToken) return;
   }
+  try { await Promise.all([lazyLoad('look'), lazyLoad('access'), lookLoadSkins()]); } catch (e) { return mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }
+  if (token !== routeToken) return;
   const s = session.settings;
   if (!draftTypes || !draftSet || !keep) {
     draftTypes = clone(s.types);
-    draftSet = { prefix: s.prefix, currency: s.currency, defaultDays: s.defaultDays, footer: clone(s.reportFooter), brand: clone(sanitizeBrand(s.brand)), idle: String(Math.round(idleMs() / 60000)), contract: clone(normContract(s.contract)), inboxKey: s.inboxKey || '', codes: normCodes(s.codes), costCats: clone(normCostCats(s.costCats)), paper: normPaper(s.paper), labels: clone(normLabels(s.labels)), brands: clone(normBrands(s.brands)) };
+    draftSet = { prefix: s.prefix, currency: s.currency, defaultDays: s.defaultDays, footer: clone(s.reportFooter), brand: clone(sanitizeBrand(s.brand)), idle: String(Math.round(idleMs() / 60000)), contract: clone(normContract(s.contract)), inboxKey: s.inboxKey || '', codes: normCodes(s.codes), costCats: clone(normCostCats(s.costCats)), paper: normPaper(s.paper), labels: clone(normLabels(s.labels)), brands: clone(normBrands(s.brands)), adminLook: clone(normAdminLook(s.adminLook)), docLook: clone(normDocLook(s.docLook)), loadFx: clone(normLoadFx(s.loadFx)) };
   }
   const d = draftSet, b = d.brand, existingCodes = new Set(s.types.map((x) => x.code));
   const msg = msgBox();
@@ -49,7 +55,7 @@ async function renderSettings(token, keep) {
     const f = file.files[0]; file.value = ''; if (!f) return;
     try { b.logo = await logoFromFile(f); drawLogo(); setMsg(msg, '', ''); } catch (e) { setMsg(msg, 'bad', e.message); }
   });
-  const company = h('div', { class: 'card stack-sm' },
+  const company = h('div', { class: 'card stack-sm', id: 'companyCard' },
     h('div', { class: 'card-head' }, h('h2', {}, t('set.company')), h('span', { class: 'badge progress' }, t('set.public'))),
     h('p', { class: 'notice' }, t('set.companyHint')),
     fld('set.brandName', biInputs(b.name)),
@@ -84,7 +90,7 @@ async function renderSettings(token, keep) {
     inboxState);
 
   // ---- business defaults (private)
-  const business = h('div', { class: 'card stack-sm' }, h('h2', {}, t('set.business')),
+  const business = h('div', { class: 'card stack-sm', id: 'businessCard' }, h('h2', {}, t('set.business')),
     h('div', { class: 'grid2' }, fld('set.prefix', tin(d, 'prefix', { id: 'setPrefix', max: 6, dir: 'ltr' }), 'set.prefixHint'), fld('set.currency', tin(d, 'currency', { id: 'setCur', max: 3, dir: 'ltr' }), 'set.currencyHint')),
     fld('set.defaultDays', tin(d, 'defaultDays', { id: 'setDays', type: 'number', num: true, min: 0, step: 1, mode: 'numeric' }), 'set.defaultDaysHint'),
     fld('set.footer', biInputs(d.footer), 'set.footerHint'));
@@ -93,7 +99,7 @@ async function renderSettings(token, keep) {
   const contract = contractCard(d.contract, msg);
 
   // ---- this device only
-  const device = h('div', { class: 'card stack-sm' }, h('h2', {}, t('set.device')),
+  const device = h('div', { class: 'card stack-sm', id: 'deviceCard' }, h('h2', {}, t('set.device')),
     fld('set.idle', selectEl([['5', t('set.min', { n: 5 })], ['15', t('set.min', { n: 15 })], ['30', t('set.min', { n: 30 })], ['60', t('set.min', { n: 60 })]], d.idle, (v) => { d.idle = v; }, 'setIdle'), 'set.idleHint'));
 
   const typeBlocks = draftTypes.map((ty, i) => {
@@ -124,7 +130,7 @@ async function renderSettings(token, keep) {
     if (b.inbox && !INBOX_RE.test(b.inbox)) return setMsg(msg, 'bad', t('set.badInbox'));
     if (b.inbox && !INBOX_KEY_RE.test(d.inboxKey)) return setMsg(msg, 'bad', t('set.badInboxKey'));
     if (b.whatsapp && !/^\d{8,15}$/.test(String(b.whatsapp).replace(/\D/g, ''))) return setMsg(msg, 'bad', t('set.badWa'));
-    if (b.look && b.look.accent && !/^#[0-9a-f]{6}$/.test(String(b.look.accent).trim().toLowerCase())) return setMsg(msg, 'bad', t('look.badAccent'));
+    { const bad = lookDraftError(b.look, d.docLook) || lookDraftError(d.adminLook.look, null); if (bad) return setMsg(msg, 'bad', bad); }
     for (const n of CODE_NAMES) if (!codePatternOk(d.codes[n])) return setMsg(msg, 'bad', t('code.badSave', { n: t('code.for.' + n) }));
     for (const k of ['direct', 'indirect']) { d.costCats[k] = d.costCats[k].filter((x) => (x.en || '').trim() || (x.ar || '').trim()); if (d.costCats[k].length > CATS_MAX) return setMsg(msg, 'bad', t('cc.tooMany', { n: CATS_MAX })); }
     { const names = new Set(); for (const x of normBrands(d.brands)) { const k = x.name.toLowerCase(); if (names.has(k)) return setMsg(msg, 'bad', t('brand.dup', { n: x.name })); names.add(k); } }
@@ -140,27 +146,47 @@ async function renderSettings(token, keep) {
     setMsg(msg, '', t('act.saving'));
     const before = clone(session.settings); let saved = false;
     try {
-      session.settings = Object.assign({}, session.settings, { prefix: p, currency: c, defaultDays: days, reportFooter: { en: (d.footer.en || '').trim(), ar: (d.footer.ar || '').trim() }, brand: sanitizeBrand(b), contract: normContract(d.contract), inboxKey: d.inboxKey, codes: normCodes(d.codes), costCats: normCostCats(d.costCats), paper: normPaper(d.paper), labels: normLabels(d.labels), brands: normBrands(d.brands), types: clone(draftTypes) });
+      session.settings = Object.assign({}, session.settings, { prefix: p, currency: c, defaultDays: days, reportFooter: { en: (d.footer.en || '').trim(), ar: (d.footer.ar || '').trim() }, brand: sanitizeBrand(b), contract: normContract(d.contract), inboxKey: d.inboxKey, codes: normCodes(d.codes), costCats: normCostCats(d.costCats), paper: normPaper(d.paper), labels: normLabels(d.labels), brands: normBrands(d.brands), adminLook: normAdminLook(d.adminLook), docLook: normDocLook(d.docLook), loadFx: normLoadFx(d.loadFx), types: clone(draftTypes) });
       applyCostCats(session.settings.costCats);
       await saveSettings(); saved = true;
       auditSave('settings', 'update', 'settings', t('nav.settings'), before, session.settings);
-      await publishBrand(); applyPaper(session.settings.paper);
+      await publishBrand(); paperNow();
       ls.set('dsp.idle', d.idle); armIdle();
       CUR = c; draftTypes = null; draftSet = null; toast(t('set.saved'), 'ok'); renderSettings(routeToken, false);
     } catch (e) {
-      if (!saved) { session.settings = before; brand = before.brand; applyBrand(); applyCostCats(before.costCats); }
+      if (!saved) { session.settings = before; brand = before.brand; applyBrand(); paperNow(); applyCostCats(before.costCats); }
       setMsg(msg, 'bad', saved ? t('set.publishFail') : '', e.message);
     }
   }
 
+  const sec = (id, title, hint) => h('div', { class: 'setsec', id }, h('h2', {}, title), h('p', { class: 'hint' }, hint));
+  const clientLook = lookEditorCard({ pre: 'lkC', title: t('lkd.title.client'), intro: t('lkd.intro.client'), badge: h('span', { class: 'badge progress' }, t('set.public')), look: b.look = normLook(b.look), nav: false });
+  const systemLook = lookEditorCard({ pre: 'lkS', title: t('lkd.title.system'), intro: t('lkd.intro.system'), badge: h('span', { class: 'badge enc' }, t('ct.private')), look: d.adminLook.look, nav: true, own: { get: () => d.adminLook.own, set: (v) => { d.adminLook.own = v; } } });
+  const clientLoad = loadFxCard({ pre: 'ldC', title: t('ldx.titleClient'), intro: t('ldx.introClient'), badge: h('span', { class: 'badge progress' }, t('set.public')), fx: b.loading = normLoadFx(b.loading) });
+  const systemLoad = loadFxCard({ pre: 'ldS', title: t('ldx.titleSystem'), intro: t('ldx.introSystem'), badge: h('span', { class: 'badge enc' }, t('ct.private')), fx: d.loadFx });
+  // ---- the groups of settings: each card belongs to one tab (a tab shows its cards, "All" shows everything in one long page); the draft is shared, so nothing is lost when you change tab
+  const typesHead = h('div', { class: 'card-head' }, h('h2', {}, t('set.types')),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', type: 'button', onclick: () => { draftTypes.push({ code: '', name: { en: '', ar: '' }, stages: [S_CUT(), S_EDGE(), S_CNC(), S_ASM()] }); renderSettings(routeToken, true); } }, t('set.addType')),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (confirm(t('set.resetConfirm'))) { draftTypes = defaultTypes(); renderSettings(routeToken, true); } } }, t('set.resetTypes'))));
+  const items = [
+    ['', sec('secClient', t('set.secClient'), t('set.secClientHint'))], ['company', company], ['look', clientLook], ['look', clientLoad], ['company', portalAccessCard(b)], ['company', inboxCardEl],
+    ['', sec('secSystem', t('set.secSystem'), t('set.secSystemHint'))], ['look', systemLook], ['look', systemLoad], ['look', docLookCard(d)], ['papers', labelsCard(d)], ['business', business], ['business', codesCard(d)],
+    ['business', costCatsCard(d, () => renderSettings(routeToken, true))], ['business', brandsCard(d, () => renderSettings(routeToken, true))], ['papers', contract],
+    ['data', configCard(d, () => renderSettings(routeToken, true))], ['data', device], ['business', typesHead], ['business', h('div', { class: 'stack-sm' }, typeBlocks)]];
+  const grp = items.map(([tab, node]) => h('div', { class: 'setgrp', 'data-tab': tab }, node));
+  const tabBtns = SET_TABS.map((k) => h('button', { class: 'tab', type: 'button', role: 'tab', id: 'setTab-' + k, 'aria-controls': 'setBody',
+    onclick: () => showTab(k), onkeydown: (e) => { const j = SET_TABS.indexOf(k) + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0); if (j !== SET_TABS.indexOf(k) && SET_TABS[j]) { e.preventDefault(); showTab(SET_TABS[j]); $('#setTab-' + SET_TABS[j]).focus(); } } }, t('set.tab.' + k)));
+  function showTab(k) {
+    setTab = k; ls.set('dsp.setTab', k);
+    grp.forEach((g) => { const tb = g.getAttribute('data-tab'); g.hidden = k !== 'all' && tb !== k; });
+    tabBtns.forEach((b2, i) => { const on = SET_TABS[i] === k; b2.setAttribute('aria-selected', String(on)); b2.tabIndex = on ? 0 : -1; });
+  }
+  const body = h('div', { class: 'stack', id: 'setBody', role: 'tabpanel' }, grp);
+  showTab(SET_TABS.includes(setTab) ? setTab : 'company');
   mount(h('section', { class: 'stack' },
     h('div', { class: 'page-head' }, h('h1', {}, t('nav.settings')), encBadge(t('badge.synced'))),
-    roWrap(readOnly('settings'), company, lookCard(d), labelsCard(d), inboxCardEl, business, codesCard(d), costCatsCard(d, () => renderSettings(routeToken, true)), brandsCard(d, () => renderSettings(routeToken, true)), contract, configCard(d, () => renderSettings(routeToken, true)), device,
-    h('div', { class: 'card-head' }, h('h2', {}, t('set.types')),
-      h('button', { class: 'btn', type: 'button', onclick: () => { draftTypes.push({ code: '', name: { en: '', ar: '' }, stages: [S_CUT(), S_EDGE(), S_CNC(), S_ASM()] }); renderSettings(routeToken, true); } }, t('set.addType'))),
-    h('div', { class: 'stack-sm' }, typeBlocks)),
-    readOnly('settings') ? null : h('div', { class: 'actions' },
-      h('button', { class: 'btn primary', type: 'button', id: 'btnSaveSettings', onclick: onSave }, t('set.save')),
-      h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (confirm(t('set.resetConfirm'))) { draftTypes = defaultTypes(); renderSettings(routeToken, true); } } }, t('set.resetTypes'))),
-    msg));
+    h('div', { class: 'tabs', role: 'tablist', 'aria-label': t('set.tabs') }, tabBtns),
+    roWrap(readOnly('settings'), body),
+    readOnly('settings') ? null : h('div', { class: 'savebar', id: 'setSaveBar' }, msg, h('button', { class: 'btn primary', type: 'button', id: 'btnSaveSettings', onclick: onSave }, t('set.save')))));
 }

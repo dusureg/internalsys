@@ -11,8 +11,8 @@
    History: queue, files, comparison
    ===================================================================== */
 const AUDIT_MAX_SEALED = 700000, AUDIT_BATCH = 40, AUDIT_FIELDS = 30;
-const AUDIT_AREAS = ['client', 'ratings', 'suppliers', 'inventory', 'logistics', 'expenses', 'people', 'staff', 'settings', 'team', 'session', 'reports', 'config'];
-const AUD_SKIP = new Set(['updatedAt', 'createdAt', 'schema', 'seq', 'cseq', 'moves', 'v']);        // bookkeeping that changes with every save
+const AUDIT_AREAS = ['client', 'ratings', 'suppliers', 'inventory', 'logistics', 'expenses', 'people', 'staff', 'settings', 'team', 'session', 'reports', 'service', 'invoices', 'config'];
+const AUD_SKIP = new Set(['updatedAt', 'createdAt', 'schema', 'seq', 'cseq', 'moves', 'v', 'sig']);        // bookkeeping that changes with every save
 const AUD_HIDE = new Set(['secret', 'inboxKey', 'rate', 'otDay', 'otRest']);                                                                 // the value is never written to the history
 const AUD_KEYS = ['id', 'sku', 'key', 'code'];
 let auditQ = [], auditBusy = null, auditErr = '', auditTimer = null, auditHold = false;     // auditHold: no history file is written while the encryption key is being changed

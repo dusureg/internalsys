@@ -47,7 +47,7 @@ function applyRoleUi() {
 
 // Which area opens which screen (null = every signed-in person; 'owner' = administrator only)
 const VIEW_AREA = { dashboard: null, progress: 'progress', contract: 'clients', manage: 'clients', new: 'clients', logistics: 'logistics', suppliers: 'suppliers', inventory: 'inventory',
-  finance: 'finance', collections: 'finance', contracting: 'clients', labels: ['clients', 'inventory', 'logistics', 'finance'], expenses: 'finance', reports: 'reports', settings: 'settings', audit: 'audit', team: 'owner', config: 'owner', doctor: null, account: null, import: null,
+  finance: 'finance', collections: 'finance', contracting: 'clients', labels: ['clients', 'inventory', 'logistics', 'finance'], documents: ['clients', 'progress', 'inventory', 'logistics', 'finance', 'reports'], service: ['clients', 'progress'], invoices: 'finance', expenses: 'finance', reports: 'reports', settings: 'settings', audit: 'audit', team: 'owner', config: 'owner', doctor: null, account: null, import: null,
   staff: 'staff', people: 'staff', control: 'technical' };
 function viewAllowed(view) {
   if (!featureOn(view)) return false;                                            // a section the technical settings switched off
@@ -71,7 +71,7 @@ function writeAreas(p) {
   if (p === 'data/public/brand.json') return ['settings'];
   if (p === 'data/public/index.json') return ['clients'];
   if (p.startsWith(ATT_DIR)) return ['inventory', 'logistics', 'finance'];                  // sealed invoices and pictures of products: whoever may edit one of the records that keep them
-  if ((m = /^data\/private\/ops\/([a-z]+)\.json$/.exec(p))) return { suppliers: ['suppliers'], inventory: ['inventory', 'logistics'], logistics: ['logistics', 'inventory'], expenses: ['finance'], people: ['staff'] }[m[1]] || 'owner';
+  if ((m = /^data\/private\/ops\/([a-z]+)\.json$/.exec(p))) return { suppliers: ['suppliers'], inventory: ['inventory', 'logistics'], logistics: ['logistics', 'inventory'], expenses: ['finance'], people: ['staff'], service: ['clients', 'progress'], invoices: ['finance'] }[m[1]] || 'owner';
   if (/^data\/private\/[\w-]+\.json$/.test(p) || p.startsWith('data/clients/')) return ['clients', 'progress', 'ratings'];
   return 'owner';
 }

@@ -121,6 +121,8 @@ def run(S):
     pg.click('#finTab-overview'); pg.wait_for_selector('#finBudget')
     r.check('before a budget is set both lines say so', pg.locator('#finBudget .budline').count() == 2 and 'No budget set' in pg.inner_text('#finBudget'))
     pg.fill('#finBudDirect', '100'); pg.fill('#finBudIndirect', '1000'); pg.click('#btnSaveBudget'); toast_text(pg, 'Saved')
+    try: pg.wait_for_function("() => /Over by/.test(document.querySelector('#finBudget .budline[data-line=direct]').innerText)", timeout=8000)        # the line is redrawn after the save (a slow machine shows the old one a moment longer)
+    except Exception: pass
     d_line, i_line = pg.inner_text('#finBudget .budline[data-line=direct]'), pg.inner_text('#finBudget .budline[data-line=indirect]')
     r.check('a monthly budget is multiplied by the 3 months of the period: direct 450 of 300 is over by 150; indirect 5,400 of 3,000 is over by 2,400', 'Over by' in d_line and num(d_line.split('Over by')[1]) == 150 and 'Over by' in i_line and num(i_line.split('Over by')[1]) == 2400, d_line + ' | ' + i_line)
     pg.fill('#finBudIndirect', '2000'); pg.click('#btnSaveBudget'); toast_text(pg, 'Saved')

@@ -28,6 +28,14 @@ function needMaster() {
   })().catch((e) => { masterP = null; throw e; });
   return masterP;
 }
+// the look of this admin site: its own (Settings > This system) or, by default, the one of the client portal. null while the settings are still sealed (the last look is already on, see guard.js)
+const normAdminLook = (j) => ({ own: !!(j && j.own), look: normLook(j && j.look) });
+function adminLookNow() {
+  const a = session && session.settings ? session.settings.adminLook : null;
+  if (!session || !session.settings) return null;
+  return a && a.own ? normLook(a.look) : brand.look;
+}
+const adminLoadFxNow = () => (session && session.settings ? normLoadFx(session.settings.loadFx) : null);       // the loading screen of this admin site: null while the settings are sealed (the last choice is already on, see guard.js)
 async function loadSettings() {
   if (session.settings) return session.settings;
   await needMaster();
@@ -37,8 +45,8 @@ async function loadSettings() {
   const st = session.settings;
   st.brand = sanitizeBrand(st.brand); if (st.defaultDays === undefined) st.defaultDays = 30; if (!st.reportFooter) st.reportFooter = { en: '', ar: '' };
   st.contract = normContract(st.contract); if (typeof st.inboxKey !== 'string') st.inboxKey = ''; st.codes = normCodes(st.codes); st.paper = normPaper(st.paper); st.labels = normLabels(st.labels); st.brands = normBrands(st.brands); st.costCats = normCostCats(st.costCats); applyCostCats(st.costCats);
-  st.control = normControl(st.control); st.tech = normTech(st.tech);
-  brand = st.brand; applyBrand(); if (typeof refreshNav === 'function') setTimeout(refreshNav);
+  st.control = normControl(st.control); st.tech = normTech(st.tech); st.adminLook = normAdminLook(st.adminLook); st.docLook = normDocLook(st.docLook); st.loadFx = normLoadFx(st.loadFx);
+  brand = st.brand; applyBrand(); applyDocLook(st.docLook); if (typeof refreshNav === 'function') setTimeout(refreshNav);
   CUR = st.currency || 'EGP'; return st;
 }
 async function saveSettings() { await putFile('data/private/settings.json', await sealObj(session.settings), 'Update settings'); }
@@ -47,9 +55,12 @@ async function savePrivate(rec, sha) {
   const body = await sealObj(clean), path = 'data/private/' + rec.id + '.json';
   return sha ? putFile(path, body, 'Update ' + rec.id, { sha }) : putFile(path, body, 'Add ' + rec.id, { create: true });
 }
+// A client's own file: the encrypted snapshot. Paused: the same file plus a public notice (the page refuses to open it). Stopped: the notice only, the snapshot is taken out of the current file.
 async function publishClient(rec) {
-  const cipher = await encryptRecord(toPublic(rec), rec.secret);
-  await putFile('data/clients/' + rec.id + '.json', JSON.stringify({ payload: cipher }), 'Publish ' + rec.id);
+  const acc = accessClean(rec.access, true), body = {};
+  if (!acc || acc.state !== 'stopped') body.payload = await encryptRecord(toPublic(rec), rec.secret);
+  if (acc) body.access = acc;
+  await putFile('data/clients/' + rec.id + '.json', JSON.stringify(body), (acc ? (acc.state === 'stopped' ? 'Stop ' : 'Pause ') : 'Publish ') + rec.id);
   await updateIndex(rec, false);
 }
 // Public company profile for the client site (public on purpose: name, contacts, logo)

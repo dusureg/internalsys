@@ -2,7 +2,7 @@
  * <admin>/js/views/import.js  -  Import screen (#import/<section>): bring a CSV, Excel or JSON file into Inventory, Suppliers, Shipments or Expenses
  * Choose the file, check which column is which (guessed from the column names, in English or Arabic), see exactly what would happen to every row
  * (new, updated, skipped, rejected with the reason), then import it all in one saved change. Rejected rows can be downloaded to be corrected.
- * Loaded by: admin page
+ * Loaded by: admin page (on demand, js/lazy.js 'import')
  */
 'use strict';
 

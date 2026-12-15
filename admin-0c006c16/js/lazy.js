@@ -8,7 +8,16 @@
 'use strict';
 
 const LAZY = {
+  costfeed: ['js/views/cost-feed.js'],
   labels: ['css/labels-hub.css', 'i18n/labels.en.js', 'i18n/labels.ar.js', 'js/views/labels-kinds.js', 'js/views/labels-render.js', 'js/views/labels-receipts.js', 'js/views/labels-hub.js'],
+  invoices: ['i18n/invoices.en.js', 'i18n/invoices.ar.js', 'js/views/invoices.js'],
+  service: ['css/service.css', 'i18n/service.en.js', 'i18n/service.ar.js', 'js/views/service.js'],
+  access: ['i18n/access.en.js', 'i18n/access.ar.js', 'js/views/access-ui.js'],
+  imgfonts: ['js/export/image-fonts.js'],
+  import: ['js/views/import.js'],
+  versions: ['i18n/versions.en.js', 'i18n/versions.ar.js', 'js/views/versions.js'],
+  online: ['css/online.css', 'i18n/online.en.js', 'i18n/online.ar.js', 'js/views/online-images.js'],
+  look: ['css/look-editor.css', 'i18n/look.en.js', 'i18n/look.ar.js', 'js/views/look-editor.js'],
 };
 const lazyDone = {};
 function lazyLoad(name) {

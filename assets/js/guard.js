@@ -1,10 +1,11 @@
 /**
  * assets/js/guard.js  -  runs first, synchronously, in <head>. Plain ES5 on purpose.
- *  1. sets language, direction and theme before the first paint (no flash)
+ *  1. sets language, direction, theme and the last look (theme / colours / fonts kept by look.js) before the first paint (no flash)
  *  2. records script errors and, if the app never starts, shows WHY instead of an empty page
  *  3. loads the fonts (IBM Plex Sans + IBM Plex Sans Arabic) without blocking the first paint
  *  4. loads CryptoJS without blocking the page (local copy -> cdnjs -> jsDelivr -> unpkg)
  *  5. client page only: starts downloading the public company profile at once (<meta name="dsp-early">), while the scripts are still loading
+ *  6. the loading screen: a logo splash (and the choice to hide the spinner and the grey placeholders) kept from the last visit, away as soon as the first screen is drawn
  * Loaded by: both pages
  */
 (function(){var d=document.documentElement;try{
@@ -12,6 +13,17 @@ var l=localStorage.getItem('dsp.lang');if(l!=='ar'&&l!=='en')l=((navigator.langu
 var th=localStorage.getItem('dsp.theme');if(th!=='light'&&th!=='dark')th='dark';
 d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme',th);}catch(e){}
 if(location.hash.indexOf('#client/')===0)d.classList.add('client-mode');})();
+
+/* The look of the last visit (theme, colours, fonts, shape): look.js keeps the CSS it wrote in localStorage ('dsp.look.a' for the admin site, 'dsp.look.c' for the client site)
+   and it goes back on before the first paint, so there is no flash of the Classic look. The style carries id dsLook, so look.js replaces it once the real look is known. */
+(function(){try{
+var k='dsp.look.'+(/\/admin-[^/]*\//.test(location.pathname)?'a':'c'),o=JSON.parse(localStorage.getItem(k)),d=document.documentElement,cs=document.currentScript;
+if(!o||typeof o.css!=='string')return;
+var st=document.createElement('style');st.id='dsLook';st.textContent=o.css;document.head.appendChild(st);
+var at=o.at||{},names=['data-skin','data-nav','data-dash','data-ics','data-icz'],i;
+for(i=0;i<names.length;i++){if(typeof at[names[i]]==='string'&&/^[a-z]{2,12}$/.test(at[names[i]]))d.setAttribute(names[i],at[names[i]]);}
+if((at['data-skin']||at['data-nav']||at['data-dash'])&&cs&&cs.src){var l=document.createElement('link');l.rel='stylesheet';l.id='dsSkinsCss';l.href=new URL('../css/skins.css',cs.src).href;document.head.appendChild(l);}
+}catch(e){}})();
 
 /* Fonts: IBM Plex Sans (English) and IBM Plex Sans Arabic (Arabic). They load WITHOUT blocking the first paint: the page shows system fonts
    until they arrive (font-display: swap), and if they never arrive the page simply stays in the system font.
@@ -120,4 +132,25 @@ function probe(box,done){
 }
 D.fail=function(e){if(e)rec(e&&e.message||e);D.booted=false;diag();};   // called by main.js when start-up throws before it could draw anything
 document.addEventListener('DOMContentLoaded',function(){setTimeout(diag,2500);});
+})();
+/* The loading screen. brand.js keeps the choice of the last visit in localStorage ('dsp.ld.a' admin site, 'dsp.ld.c' client site: { s: splash, p: spinner, k: placeholders, n: {en, ar} name, l: logo }).
+   The splash is two pseudo-elements of <html> (base.css): a backdrop and the logo (or the name, when there is no logo yet). It never takes a click, is shown for at least 0.35 s, goes away when the
+   first screen is drawn (mount() calls __dsp.splashDone()), after 10 s at the latest, and as soon as the start-up troubleshooter appears. */
+(function(){
+var d=document.documentElement,D=window.__dsp,t0=Date.now(),o=null,gone=false;
+try{o=JSON.parse(localStorage.getItem('dsp.ld.'+(/\/admin-[^\/]*\//.test(location.pathname)?'a':'c')));}catch(e){o=null;}
+if(o&&typeof o==='object'){if(!o.p)d.setAttribute('data-fx-spin','off');if(!o.k)d.setAttribute('data-fx-skel','off');}
+D.splashDone=function(){};
+if(o&&typeof o==='object'&&!o.s)return;
+var lg=o&&typeof o.l==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(o.l)?o.l:'',
+    nm=o&&o.n&&typeof o.n==='object'?String(o.n[d.lang==='ar'?'ar':'en']||o.n.en||''):'';
+if(lg)d.style.setProperty('--splash-logo','url("'+lg+'")');
+d.setAttribute('data-sname',(nm||'DUSUR').slice(0,40));if(lg)d.setAttribute('data-slogo','1');
+d.setAttribute('data-splash','on');
+D.splashDone=function(){
+  if(gone)return;gone=true;
+  setTimeout(function(){d.setAttribute('data-splash','done');setTimeout(function(){d.removeAttribute('data-splash');d.removeAttribute('data-sname');d.removeAttribute('data-slogo');d.style.removeProperty('--splash-logo');},350);},Math.max(0,350-(Date.now()-t0)));
+};
+setTimeout(D.splashDone,10000);
+document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(!D.booted)D.splashDone();},2600);});
 })();

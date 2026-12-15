@@ -265,5 +265,5 @@ def run(S):
     # ================= the numbers inside =================
     r.check('labelPageMm: 25 x 25 for a square, length x 25 for a strip, in millimetres', pg.evaluate("() => [labelPageMm({ size: 'sq', length: 9 }), labelPageMm({ size: 'strip', length: 9 }), labelPageMm({ size: 'strip', length: 12.5 })]") == [[25, 25], [90, 25], [125, 25]])
     r.check('normLabels throws away what it does not know and fixes what is wrong', pg.evaluate("() => JSON.stringify(normLabels({ size: 'a4', length: 99, copies: 50, slogan: '  a   b  ', fields: ['sku', 'zzz', 'logo', 'sku'] }))") == json.dumps({'size': 'sq', 'length': 6, 'slogan': 'a b', 'fields': ['logo', 'sku'], 'copies': 1}, separators=(',', ':')))
-    r.check('a QR code of a long text is cut at 40 characters, a non-ASCII character becomes "-"', pg.evaluate("() => [qrMatrix('x'.repeat(60)).version, qrMatrix('é').size]") == [3, 21])
+    r.check('a QR code of a 60-character text needs version 4 (since 4.10 up to 213 bytes fit), and a non-ASCII letter is written as UTF-8 (version 1, 21 modules)', pg.evaluate("() => [qrMatrix('x'.repeat(60)).version, qrMatrix('é').size]") == [4, 21])
     pg.remove_listener('dialog', on_dialog)

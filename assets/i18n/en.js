@@ -208,3 +208,22 @@ Object.assign(window.__I18N.en, {
   "home.sugId": "Client ID: {x}…",
   "home.sugSku": "Project number: {x}",
 });
+
+// ---- v4.9: connection to the client data, saved copy, recent numbers, paused / stopped access
+Object.assign(window.__I18N.en, {
+  "cl.offline": "This device is offline. Connect to the internet and try again.",
+  "cl.connDetails": "Connection details",
+  "cl.savedCopy": "The server could not be reached, so this is the copy saved on this device on {t}.",
+  "cl.staleTitle": "Saved copy",
+  "cl.staleText": "The server could not be reached. This is the copy saved on this device on {t}; the page keeps trying and updates itself when the connection is back.",
+  "cl.viaPages": "Loaded through the site's own copy because the fast route was not reachable.",
+  "cl.offlineNow": "Still offline: showing the saved copy.",
+  "home.slow": "Still trying. The connection is slow, so another route is being tried too…",
+  "home.recent": "Recent on this device",
+  "home.recentClear": "Clear",
+  "acc.pausedTitle": "Access is paused",
+  "acc.pausedText": "This project is not open right now. Please contact us if you need it.",
+  "acc.stoppedTitle": "Access has ended",
+  "acc.stoppedText": "This project is no longer available here. Please contact us if you need it.",
+  "acc.until": "Expected back on {d}.",
+});

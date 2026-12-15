@@ -27,7 +27,7 @@ async function teamRun(fn, okKey) {
 }
 
 async function renderTeam(token) {
-  mount(notice(t('team.loading'), t('team.loadingSub'), 'info', { spinner: true }));
+  mount(notice(t('team.loading'), t('team.loadingSub'), 'info', { spinner: true, skel: 'table' }));
   try { await loadTeam(true); } catch (e) {
     if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] }));
     return;
@@ -168,7 +168,7 @@ function drawTeam() {
 /* ---------------- everybody's own page: profile (phone, picture) and, with a login file, the password ---------------- */
 async function renderAccount() {
   const u = session.user, owner = u.owner, tok = routeToken;
-  if (!profiles[u.id]) { mount(notice(t('act.loading'), '', 'info', { spinner: true })); try { await loadProfile(u.id); } catch (_) { profiles[u.id] = normProfile(null); } }
+  if (!profiles[u.id]) { mount(notice(t('act.loading'), '', 'info', { spinner: true, skel: false })); try { await loadProfile(u.id); } catch (_) { profiles[u.id] = normProfile(null); } }
   if (tok !== routeToken) return;
   const pr = profiles[u.id] || normProfile(null), draft = { pic: pr.pic }, minPw = owner ? OWNER_MIN_PW : MIN_MEMBER_PW;
   const old = h('input', { id: 'acOld', type: 'password', autocomplete: 'current-password', 'aria-label': t('acct.old') });

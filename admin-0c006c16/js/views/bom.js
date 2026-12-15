@@ -21,6 +21,7 @@ function normalizeRec(rec) {
     p.costs = p.costs || []; p.bom = p.bom || []; p.parts = p.parts || []; p.payments = p.payments || []; p.schedule = p.schedule || []; p.photos = p.photos || []; p.stages = p.stages || [];
     if (p.feedback === undefined) p.feedback = null;
   }
+  if (rec.access) { const a = accessClean(rec.access, true); if (a) rec.access = a; else delete rec.access; }          // paused or stopped by the company; nothing is stored for an open client
   return rec;
 }
 

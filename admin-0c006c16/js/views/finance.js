@@ -37,7 +37,7 @@ function drawFinance() {
   const paint = () => {
     const r = finRange(finSel), seq = ++paintSeq;
     if (payNeeds(r.from, r.to)) {                                                      // payroll is part of the costs: read the people and the pay months of this period first
-      body.replaceChildren(notice(t('ops.loading'), t('fin.loadingPay'), 'info', { spinner: true }));
+      body.replaceChildren(notice(t('ops.loading'), t('fin.loadingPay'), 'info', { spinner: true, skel: 'table' }));
       payEnsure(r.from, r.to).then(() => { if (seq === paintSeq && body.isConnected) paintNow(); }, (e) => { if (seq === paintSeq) body.replaceChildren(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => paint() }, t('act.retry'))] })); });
       return;
     }
@@ -62,6 +62,7 @@ function drawFinance() {
         can('reports') ? h('a', { class: 'btn', href: '#reports/costs', id: 'btnFinPrint' }, t('ops.printReport')) : null,
         h('a', { class: 'btn', href: '#import/expenses', id: 'btnImp-expenses', 'data-edit': 'finance' }, t('imp.btn')),
         h('a', { class: 'btn primary', href: '#expenses/new', id: 'btnNewExpense', 'data-edit': 'finance' }, t('exp.add')))),
+    sectionTabs('finance', 'finance'),
     h('p', { class: 'hint' }, t('fin.hint')),
     h('div', { class: 'card stack-sm finbar' }, h('div', { class: 'filters3' }, fld('fin.period', preset), fld('fin.basis', basis)), custom, sub),
     h('div', { class: 'tabs', role: 'tablist', 'aria-label': t('fin.tabs') }, tabBtns), body));

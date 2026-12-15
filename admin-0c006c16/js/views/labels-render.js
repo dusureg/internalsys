@@ -32,10 +32,11 @@ function lkLabelEl(lb, d, k) {
   }).filter(Boolean);
   const logo = has('logo') ? h('div', { class: 'lbl-top' }, lblLogo()) : null;
   const flag = has('flag') ? h('div', { class: 'lbl-eg' }, lblFlag(), d.slogan ? h('span', { class: 'lbl-slogan', dir: 'ltr' }, d.slogan) : null) : null;
-  const bar = has('barcode') ? h('div', { class: 'lbl-barbox' }, lblBarcode(code)) : null, qr = has('qr') ? h('div', { class: 'lbl-qrbox' }, lblQr(code)) : null;
+  const bar = has('barcode') ? h('div', { class: 'lbl-barbox' }, lblBarcode(code)) : null, qi = has('qr') ? lkQrOf(d, vals, code) : null, qr = qi ? h('div', { class: 'lbl-qrbox' }, lblQr(qi.text)) : null;
   const text = h('div', { class: 'lbl-text' }, lines, extras);
   const el = h('div', { class: 'lbl lk lbl-' + (strip ? 'strip' : 'sq'), 'data-layout': strip ? 'strip' : 'box', 'data-align': d.align, 'data-border': d.border, 'data-kind': lb.kind, 'data-code': code, dir: 'ltr' },
     strip ? [h('div', { class: 'lbl-side' }, logo, flag), text, qr, bar] : [logo, flag, qr ? h('div', { class: 'lbl-mid' }, text, qr) : text, bar]);
+  if (qi && qi.note) el.setAttribute('data-qr-note', qi.note);
   const st = el.style;
   st.setProperty('--w', w + 'mm'); st.setProperty('--hh', hh + 'mm'); st.setProperty('--k', String(k)); st.setProperty('--sc', String(Math.round(sc * 100) / 100));
   st.setProperty('--lk-bg', d.bg); st.setProperty('--lk-fg', d.fg); st.setProperty('--lk-ac', d.accent); st.setProperty('--lk-st', lkdContrast(d.accent, d.bg) >= 4.5 ? d.accent : d.fg);

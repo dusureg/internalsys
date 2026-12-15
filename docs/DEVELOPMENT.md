@@ -57,6 +57,8 @@ There is no dev server to start. The pages need a `*.github.io` address and a Gi
 | Contract wording (templates, own clauses, status), the Contracting list | `<admin>/js/contract-terms.js` (`normPc`, `normTemplates`), `views/contract.js`, `views/contracting.js`, `views/settings-contract.js` |
 | Labels: sizes, fields, QR code, barcode | `<admin>/js/label.js` (`normLabels`, `qrMatrix`, `code128Bars`), `views/labels.js`, the `.lbl` rules in `css/report.css` |
 | Labels of every kind, receipts, the designer, scan lookup (4.8) | `<admin>/js/views/labels-kinds.js` (kinds, fields, sizes, `lkNorm`, `lkParse`), `labels-render.js`, `labels-receipts.js`, `labels-hub.js`, `css/labels-hub.css`, `i18n/labels.*.js`; all read on demand (`js/lazy.js`) |
+| Themes, colours, icons, document colours (4.9) | `assets/js/core/look.js` (schema, colour maths, `applyLook`), `skins.js` (the 16 palettes and shapes), `icons-more.js`, `assets/css/skins.css`; admin editors `<admin>/js/views/look-editor.js`, `css/look-editor.css`, `i18n/look.*.js` (read on demand, group `look`); paper colours `<admin>/js/doc-look.js` |
+| Pause and stop client access (4.9) | `assets/js/core/brand.js` (`accessClean`, `accessLive`, `portalPause`), `assets/js/client/data.js` (`clientAccess`), `<admin>/js/views/access-ui.js` (group `access`), `store.js` `publishClient` |
 | Invoices, product pictures, brands | `<admin>/js/attach.js` (sealing, limits, `normBrands`, `normThumb`), `views/attach-ui.js`, Settings card in `views/settings-more.js` |
 | Videos, downloads and the viewer on the client site | `assets/js/core/photos.js` (`DL_EXT`, `DL_MAX_MB`, `videoUrl`, `dlUrl`, viewer), the Photos tab in `views/editor-tabs.js` |
 | The contact file (vCard) | `brandVcard()` in `assets/js/core/brand.js` |
@@ -172,6 +174,20 @@ Do not add a number to a screen. Add a **feed**: a function that returns ledger 
 ### Write a History entry that needs words (4.7)
 
 Store a key and values, not a sentence: `note: ak('my.key', { n: 3 })` writes a language-neutral entry; the History screen and the report turn it into words in the language in use (`atx`). A typed name or note is stored as typed. Standard names that exist in both languages (the steps of a shipment) are recognised and shown in the language in use with `lgIsStd` / `lgStepName`; an input that holds such a name takes `follow: true` (`data-follow`) so that switching language replaces it. `tests/e2e/s39_language.py` fails on any Arabic word left in an English screen.
+
+### Add a theme (4.9)
+
+1. In `assets/js/core/skins.js` add an entry to `SKINS`: `n` (English and Arabic name), `rk` (corner factor), `bw` (border width in px), `dn` (density), `nav` and `dash` (its default menu and dashboard), `f` (English and Arabic font ids from `LOOK_FONTS`), `d` and `l` (the dark and light palettes: the 13 colours of `SKIN_VARS` in that order, then the main and the secondary colour) and optionally `sh` (shadows). Use `#rrggbb` for the four surfaces (the status colours are tuned from them).
+2. Add its id to `LOOK_SKIN_IDS` in `look.js`, its rules (only CSS variables and the `data-skin="<id>"` attribute) to `assets/css/skins.css`, and a one-line description to `<admin>/i18n/look.en.js` and `look.ar.js` (`lkd.sk.<id>`; the name itself is `n` in `SKINS`).
+3. Add the id to `SKINS` in `tests/e2e/s47_look_audit.py` and `s44_look_themes.py`, then run both: the palette check, the 4.5 : 1 contrast, the tap sizes and the sideways-scroll check run for every theme.
+
+### Add an icon (4.9)
+
+Add the drawing to `icons-more.js` (24 x 24 viewbox, `currentColor`, no fill, in the way of the others), its id to `ICON_PICK` and its two names (`ico.<id>`) to `i18n/look.en.js` and `look.ar.js`. `s46_icons.py` checks that every icon in the list has an SVG and both names.
+
+### Add a field to a look (4.9)
+
+Add it to `LOOK_DEFAULT`, whitelist it in `normLook` (`LOOK_OPT` for a fixed list), write its CSS in `lookModeCss()` or as an attribute on `<html>` (`applyLook`), add its control to `lookEditorCard()` and a check to `s44_look_themes.py`. A look is public on the client page: never put anything private in it.
 
 ### Add a kind of label (4.8)
 

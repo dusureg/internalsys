@@ -206,7 +206,7 @@ function renderContractScreen() {
     const m = contractModel(r, p), w = [];
     if (!m.cs.signature) w.push(t('ct.noSig'));
     if (!num(p.price)) w.push(t('ct.noPrice'));
-    return w.length ? h('div', { class: 'msg warn' }, w.map((x) => h('span', {}, x)), h('a', { class: 'btn small', href: '#settings', style: 'justify-self:start' }, t('ct.goSettings'))) : null;
+    return w.length ? h('div', { class: 'msg warn' }, w.map((x) => h('span', {}, x)), h('a', { class: 'btn small', href: '#settings/papers', style: 'justify-self:start' }, t('ct.goSettings'))) : null;
   });
   const options = h('section', { class: 'card stack-sm rp-noprint', id: 'ctOptions' },
     h('div', { class: 'card-head' }, h('h2', {}, t('ct.options')), h('span', { class: 'chip mono' }, p.sku)),
@@ -222,7 +222,7 @@ function renderContractScreen() {
     h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'ctClientSign', checked: pc.clientSign === null ? cs.clientSign : pc.clientSign, onchange: (e) => { pc.clientSign = e.target.checked; touch(); } }), h('span', {}, t('ct.clientSign'))),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'ctFormal', checked: ctBw, onchange: (e) => { ctBw = e.target.checked; const el = document.getElementById('ctPaper'); if (el) el.classList.toggle('ct-bw', ctBw); } }), h('span', {}, t('ct.formal'))),
     h('p', { class: 'hint' }, t('ct.formalHint')),
-    h('p', { class: 'hint' }, t('ct.clausesFrom') + ' ', h('a', { href: '#settings' }, t('ct.goSettings'))));
+    h('p', { class: 'hint' }, t('ct.clausesFrom') + ' ', h('a', { href: '#settings/papers' }, t('ct.goSettings'))));
   const actions = h('div', { class: 'actions rp-noprint' }, h('button', { class: 'btn primary', type: 'button', id: 'btnCtPrint', onclick: () => printContract(contractModel(r, p)) }, t('ct.print')), h('span', { class: 'hint' }, t('ct.printHint')));
   const pills = projPills(renderContractScreen);
   mount(h('section', { class: 'stack rp-page ct-screen' }, head, pills ? h('div', { class: 'rp-noprint' }, pills) : null, options, actions,

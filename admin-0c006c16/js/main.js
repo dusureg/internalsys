@@ -21,7 +21,7 @@ async function boot() {
   $('#btnTheme').onclick = () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
   $('#btnLock').onclick = () => lock(false);
   if (!window.CryptoJS && window.__dsp && window.__dsp.crypto) {
-    mount(notice(t('boot.loadingLib'), t('boot.loadingLibText'), '', { spinner: true }));
+    mount(notice(t('boot.loadingLib'), t('boot.loadingLibText'), '', { spinner: true, skel: false }));
     await window.__dsp.crypto;
   }
   if (!window.CryptoJS) return fatal(t('boot.noLib'), t('boot.noLibText'));

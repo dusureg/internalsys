@@ -1,5 +1,5 @@
 /**
- * <admin>/js/views/settings-more.js  -  more cards of the Settings screen: internal codes, fonts and colours, labels, cost types, the config file
+ * <admin>/js/views/settings-more.js  -  more cards of the Settings screen: internal codes, labels, cost types, brands, the config file
  * Each card edits a part of the draft (draftSet) and the Settings screen saves them all with its one Save button.
  * Loaded by: admin page
  */
@@ -26,42 +26,6 @@ function codesCard(d) {
   } }, t('code.fill'));
   return h('div', { class: 'card stack-sm', id: 'codesCard' }, h('div', { class: 'card-head' }, h('h2', {}, t('code.title'))), h('p', { class: 'notice' }, t('code.intro')),
     h('p', { class: 'hint' }, t('code.tokens')), rows, h('div', { class: 'actions' }, fill), note, h('p', { class: 'hint' }, t('code.fillHint')));
-}
-
-/* =====================================================================
-   Settings: look (fonts, accent colour) and paper size
-   ===================================================================== */
-function lookCard(d) {
-  const b = d.brand; b.look = normLook(b.look); const lk = b.look;
-  const fontOpts = (L) => Object.keys(LOOK_FONTS[L]).map((k) => [k, LOOK_FONTS[L][k] ? LOOK_FONTS[L][k][0] : t('look.system')]);
-  const sampleEn = h('p', { dir: 'ltr', lang: 'en', id: 'lookSampleEn' }, t('look.sampleEn')), sampleAr = h('p', { dir: 'rtl', lang: 'ar', id: 'lookSampleAr' }, t('look.sampleAr'));
-  const sw = h('div', { class: 'looksw', id: 'lookSwatches' });
-  const hex = h('input', { id: 'lookAccentHex', dir: 'ltr', maxlength: 7, value: lk.accent, placeholder: '#2563eb', spellcheck: 'false', autocomplete: 'off', 'aria-label': t('look.accent') });
-  const pick = h('input', { type: 'color', id: 'lookAccent', value: lk.accent || '#2563eb', 'aria-label': t('look.accent') });
-  const stack = (L, key) => { const f = LOOK_FONTS[L][key]; return (f ? '"' + f[0] + '",' : '') + LOOK_SYS; };
-  const show = () => {
-    sampleEn.style.fontFamily = stack('en', lk.fontEn) + ',' + stack('ar', lk.fontAr); sampleAr.style.fontFamily = stack('ar', lk.fontAr) + ',' + stack('en', lk.fontEn);
-    lookLoadFonts(lk, 'dsLookPrev');
-    const c = /^#[0-9a-f]{6}$/.test(lk.accent) ? lookColors(lk.accent) : null;
-    sw.replaceChildren(...(c ? [['look.darkTheme', '#1e293b', c.dark, lk.accent], ['look.lightTheme', '#e2e8f0', c.light, lk.accent]].map(([k, bg, fg, want]) => h('div', { class: 'looksw-i', 'data-theme-sample': k === 'look.darkTheme' ? 'dark' : 'light', style: 'background:' + bg + ';color:' + fg },
-      h('strong', {}, t(k)), h('span', {}, fg + (fg !== want ? ' · ' + t('look.adjusted') : ''))))
-      .concat([h('span', { class: 'looksw-btn', style: 'background:linear-gradient(135deg,' + c.btn + ',' + c.btnDark + ')' }, t('look.button'))]) : [h('span', { class: 'muted small' }, t('look.standardColour'))]));
-    hex.setAttribute('aria-invalid', String(hex.value.trim() !== '' && !/^#[0-9a-f]{6}$/i.test(hex.value.trim())));
-  };
-  const setAccent = (v) => { lk.accent = v; hex.value = v; if (v) pick.value = v; show(); };
-  pick.addEventListener('input', () => setAccent(pick.value.toLowerCase()));
-  hex.addEventListener('input', () => { const v = hex.value.trim().toLowerCase(); lk.accent = v; if (/^#[0-9a-f]{6}$/.test(v)) pick.value = v; show(); });         // a wrong value is kept so that Save can say so
-  const selEn = selectEl(fontOpts('en'), lk.fontEn, (v) => { lk.fontEn = v; show(); }, 'lookEn', t('look.fontEn'));
-  const selAr = selectEl(fontOpts('ar'), lk.fontAr, (v) => { lk.fontAr = v; show(); }, 'lookAr', t('look.fontAr'));
-  const paperSel = selectEl(Object.keys(PAPERS).map((p) => [p, t('look.paper.' + p)]), normPaper(d.paper), (v) => { d.paper = v; }, 'setPaper', t('look.paperLabel'));
-  show();
-  return h('div', { class: 'card stack-sm', id: 'lookCard' }, h('div', { class: 'card-head' }, h('h2', {}, t('look.title')), h('span', { class: 'badge progress' }, t('set.public'))),
-    h('p', { class: 'notice' }, t('look.intro')), lookFontsMode() === 'google' ? null : h('p', { class: 'msg info', id: 'lookNoGoogle' }, t('look.noGoogle')),
-    h('div', { class: 'grid2' }, fld('look.fontEn', selEn), fld('look.fontAr', selAr)),
-    h('div', { class: 'card-2 stack-sm looksample', id: 'lookSample' }, sampleEn, sampleAr),
-    h('div', { class: 'stack-sm' }, h('strong', { class: 'small' }, t('look.accent')), h('p', { class: 'hint' }, t('look.accentHint')),
-      h('div', { class: 'actions' }, pick, hex, h('button', { class: 'btn small ghost', type: 'button', id: 'lookAccentClear', onclick: () => setAccent('') }, t('look.accentClear'))), sw),
-    h('hr', { class: 'sep' }), fld('look.paperLabel', paperSel, 'look.paperHint'));
 }
 
 /* =====================================================================
@@ -127,7 +91,7 @@ const CFG_KIND = 'dusur-settings', CFG_V = 1, CFG_MAX = 600 * 1024;
 function cfgExport() {
   const s = session.settings, b = sanitizeBrand(s.brand), look = b.look; delete b.look; b.inbox = '';
   return { kind: CFG_KIND, v: CFG_V, exported: oiso(), settings: { profile: b, business: { prefix: s.prefix, currency: s.currency, defaultDays: s.defaultDays, reportFooter: { en: (s.reportFooter || {}).en || '', ar: (s.reportFooter || {}).ar || '' } },
-    contract: normContract(s.contract), codes: normCodes(s.codes), costCats: normCostCats(s.costCats), look, paper: normPaper(s.paper), labels: normLabels(s.labels) } };
+    contract: normContract(s.contract), codes: normCodes(s.codes), costCats: normCostCats(s.costCats), look, systemLook: normAdminLook(s.adminLook), loadFx: normLoadFx(s.loadFx), docLook: normDocLook(s.docLook), paper: normPaper(s.paper), labels: normLabels(s.labels) } };
 }
 // the file's sections, checked one by one, into the draft of the form (nothing is saved until the person presses Save). Returns the sections that were taken.
 function cfgApply(d, file) {
@@ -144,6 +108,9 @@ function cfgApply(d, file) {
   if (s.costCats && typeof s.costCats === 'object') { d.costCats = clone(normCostCats(s.costCats)); done.push('costCats'); }
   if (s.labels && typeof s.labels === 'object') { d.labels = clone(normLabels(s.labels)); done.push('labels'); }
   if (s.look && typeof s.look === 'object') { d.brand.look = normLook(s.look); done.push('look'); }
+  if (s.systemLook && typeof s.systemLook === 'object') { d.adminLook = clone(normAdminLook(s.systemLook)); done.push('systemLook'); }
+  if (s.loadFx && typeof s.loadFx === 'object') { d.loadFx = normLoadFx(s.loadFx); done.push('loadFx'); }
+  if (s.docLook && typeof s.docLook === 'object') { d.docLook = clone(normDocLook(s.docLook)); done.push('docLook'); }
   if (typeof s.paper === 'string') { d.paper = normPaper(s.paper); if (!done.includes('look')) done.push('look'); }
   return done;
 }

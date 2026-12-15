@@ -33,6 +33,7 @@ def new_state(browser, mock, results):
 def new_page(S, label, **kw):
     ctx = S.browser.new_context(viewport={'width': 1280, 'height': 900}, **kw)
     ctx.route('**/*', S.mock.handler(label))
+    ctx.add_init_script("try{if(/\\/admin-/.test(location.pathname)&&localStorage.getItem('dsp.setTab')===null)localStorage.setItem('dsp.setTab','all')}catch(e){}")      # Settings opens on the All tab in the tests (one long page, as before 4.10); the tab suite sets its own
     pg = ctx.new_page()
     pg.on('pageerror', lambda e: S.errors.append((label, 'pageerror', str(e))))
     pg.on('console', lambda m: S.errors.append((label, m.type, m.text)) if m.type == 'error' else None)
@@ -77,3 +78,10 @@ def save(pg):
     """Click Save & publish and wait for the 'Saved <time>' state (text-matches is case sensitive, so 'Unsaved' does not match)."""
     pg.click('#btnSave')
     pg.wait_for_selector('.savebar >> text=/^Saved /', timeout=20000)
+
+
+def open_report(pg, ty, timeout=30000):
+    """open one report by its address (4.10: Finance and Documents each list their own report types) and wait until it is drawn"""
+    pg.evaluate("(t) => { location.hash = '#reports/' + t; }", ty)
+    pg.wait_for_function("(t) => { const s = document.querySelector('#rpType'); return !!s && s.value === t && !!document.querySelector('#rpPaper'); }", arg=ty, timeout=timeout)
+    pg.wait_for_timeout(120)
