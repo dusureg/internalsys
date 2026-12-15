@@ -44,12 +44,18 @@ function normControl(c) {
     pay: { monthDays: intIn(p.monthDays, 20, 31, 26), dayHours: decIn(p.dayHours, 1, 16, 8), otDay: decIn(p.otDay, 1, 5, 1.5), otRest: decIn(p.otRest, 1, 5, 2), round: intIn(p.round, 1, 60, 15), minOt: intIn(p.minOt, 0, 240, 15), toFinance: p.toFinance !== false } };
 }
 const TECH_LIMIT = { videoMb: [1, 50, 24], fileMb: [1, 50, 24], accessWatch: [30, 900, 120] };
+// 4.11: the waiting time after wrong sign-in tries. [lowest, highest, default]; the wait is first * mult^(tries - limit), never more than cap (seconds)
+const SEC_LIMIT = { tries: [3, 20, 5], wait: [10, 3600, 30], mult: [1, 10, 4], cap: [60, 86400, 21600] };
+function normSec(c) {
+  c = c && typeof c === 'object' ? c : {}; const lim = (k) => intIn(c[k], SEC_LIMIT[k][0], SEC_LIMIT[k][1], SEC_LIMIT[k][2]);
+  return { on: c.on !== false, tries: lim('tries'), wait: lim('wait'), mult: lim('mult'), cap: lim('cap') };
+}
 function normTech(c) {
   c = c && typeof c === 'object' ? c : {}; const f = c.features && typeof c.features === 'object' ? c.features : {}, features = {};
   for (const k of FEATURE_KEYS) features[k] = f[k] !== false;
   const lim = (k) => intIn(c[k], TECH_LIMIT[k][0], TECH_LIMIT[k][1], TECH_LIMIT[k][2]);
   const site = String(c.siteUrl || '').trim().slice(0, 200);
-  return { features, videoMb: lim('videoMb'), fileMb: lim('fileMb'), accessWatch: lim('accessWatch'), siteUrl: /^https:\/\/[^\s<>"']{3,190}$/.test(site) ? site : '' };
+  return { features, videoMb: lim('videoMb'), fileMb: lim('fileMb'), accessWatch: lim('accessWatch'), siteUrl: /^https:\/\/[^\s<>"']{3,190}$/.test(site) ? site : '', sec: normSec(c.sec) };
 }
 const ctlNow = () => (session && session.settings && session.settings.control) || defaultControl();
 const techNow = () => (session && session.settings && session.settings.tech) || normTech(null);

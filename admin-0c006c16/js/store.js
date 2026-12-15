@@ -47,7 +47,7 @@ async function loadSettings() {
   st.contract = normContract(st.contract); if (typeof st.inboxKey !== 'string') st.inboxKey = ''; st.codes = normCodes(st.codes); st.paper = normPaper(st.paper); st.labels = normLabels(st.labels); st.brands = normBrands(st.brands); st.costCats = normCostCats(st.costCats); applyCostCats(st.costCats);
   st.control = normControl(st.control); st.tech = normTech(st.tech); st.adminLook = normAdminLook(st.adminLook); st.docLook = normDocLook(st.docLook); st.loadFx = normLoadFx(st.loadFx);
   brand = st.brand; applyBrand(); applyDocLook(st.docLook); if (typeof refreshNav === 'function') setTimeout(refreshNav);
-  CUR = st.currency || 'EGP'; return st;
+  CUR = st.currency || 'EGP'; secCache(); return st;                                              // secCache: this device keeps the wait policy for its next sign-in screen (js/sec-tries.js)
 }
 async function saveSettings() { await putFile('data/private/settings.json', await sealObj(session.settings), 'Update settings'); }
 async function savePrivate(rec, sha) {

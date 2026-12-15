@@ -9,7 +9,7 @@
    Reports: finance, BOM, production status, customer satisfaction.
    One report model feeds the print view (PDF via the browser) and the Excel file.
    ===================================================================== */
-let reportSel = { type: 'finance', client: '', project: '', from: '', to: '', cat: '', sup: '', state: '', kind: '', ship: '', amonth: '', awho: '', aarea: '', pmonth: '' };
+let reportSel = { type: 'finance', client: '', project: '', from: '', to: '', cat: '', sup: '', state: '', kind: '', ship: '', amonth: '', awho: '', aarea: '', pmonth: '', sdays: '30' };
 const REPORT_TYPES = ['finance', 'bom', 'production', 'satisfaction'];
 const REPORT_OPS = {};          // reports of the Supply chain, Inventory and Logistics sections (model-ops.js adds them): type -> (selection) -> model
 const REPORT_PREP = {};         // type -> async (selection): what a report must load before its model can be built (the month of history, for one)

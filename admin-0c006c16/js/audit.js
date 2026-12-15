@@ -11,7 +11,7 @@
    History: queue, files, comparison
    ===================================================================== */
 const AUDIT_MAX_SEALED = 700000, AUDIT_BATCH = 40, AUDIT_FIELDS = 30;
-const AUDIT_AREAS = ['client', 'ratings', 'suppliers', 'inventory', 'logistics', 'expenses', 'people', 'staff', 'settings', 'team', 'session', 'reports', 'service', 'invoices', 'config'];
+const AUDIT_AREAS = ['client', 'ratings', 'suppliers', 'inventory', 'logistics', 'expenses', 'people', 'staff', 'settings', 'team', 'session', 'reports', 'service', 'invoices', 'config', 'security'];
 const AUD_SKIP = new Set(['updatedAt', 'createdAt', 'schema', 'seq', 'cseq', 'moves', 'v', 'sig']);        // bookkeeping that changes with every save
 const AUD_HIDE = new Set(['secret', 'inboxKey', 'rate', 'otDay', 'otRest']);                                                                 // the value is never written to the history
 const AUD_KEYS = ['id', 'sku', 'key', 'code'];
@@ -90,8 +90,10 @@ const roleTok = (id) => { const r = teamRole(id); return r && r.name ? r.name : 
 /* ---------------- writing ---------------- */
 function audit(ev) {
   if (!session || !session.user) return;
-  const w = whoAmI();
-  auditQ.push({ id: hex(rand(4)), at: oiso(), uid: w.id, who: ostr(w.name, 80), role: ostr(w.role, 24), area: ostr(ev.area, 20), act: ostr(ev.act, 20), ref: ostr(ev.ref, 60), title: ostr(ev.title, 100),
+  const w = whoAmI(), now = Date.now();
+  // 4.11: a wrong sign-in try is written later (at the next successful sign-in) with its own time and with no name: ev.at (not in the future, not older than 400 days) and ev.who (a '@key' text)
+  const at = typeof ev.at === 'string' && Date.parse(ev.at) <= now + 60000 && Date.parse(ev.at) >= now - 400 * 864e5 ? new Date(ev.at).toISOString() : oiso(), anon = typeof ev.who === 'string' && ev.who !== '';
+  auditQ.push({ id: hex(rand(4)), at, uid: anon ? '' : w.id, who: ostr(anon ? ev.who : w.name, 80), role: anon ? '' : ostr(w.role, 24), area: ostr(ev.area, 20), act: ostr(ev.act, 20), ref: ostr(ev.ref, 60), title: ostr(ev.title, 100),
     ch: oarr(ev.ch).slice(0, AUDIT_FIELDS + 1).map((c) => [ostr(c[0], 160), ostr(c[1], 100), ostr(c[2], 100)]), note: ostr(ev.note, 200) });
   paintAuditPill();
   clearTimeout(auditTimer); auditTimer = setTimeout(() => { flushAudit(); }, 800);

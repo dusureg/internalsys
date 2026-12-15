@@ -1,0 +1,19 @@
+/* css/security.css  -  the Security screen (IT hub): the threat cards with their level colour, the table of latest wrong tries, the wait policy form. Read only when the screen or the Security report is opened (js/lazy.js 'security'). */
+
+.sy-th{border-inline-start:4px solid var(--line)}
+.sy-th[data-level=info]{border-inline-start-color:var(--muted)}
+.sy-th[data-level=low]{border-inline-start-color:var(--warn)}
+.sy-th[data-level=medium]{border-inline-start-color:var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--card))}
+.sy-th[data-level=high]{border-inline-start-color:var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--card))}
+.sy-th .card-head{flex-wrap:wrap;gap:8px}
+.sy-th h3{margin:0;overflow-wrap:anywhere}
+.badge.sy-med{border-color:var(--bad);color:var(--warn);font-weight:700}
+#syLevel[data-level=high]{font-weight:700}
+#syTries-table td.mono{white-space:nowrap}
+#syPolicy .grid2{gap:12px}
+#syPolicy input[type=number]{width:100%;min-width:0}
+#syLimits p{max-width:70ch}
+@media (max-width:480px){
+  #syScreen .page-head .actions{width:100%}
+  #syScreen .page-head .actions>*{flex:1 1 140px}
+}

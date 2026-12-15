@@ -23,6 +23,10 @@ REPORT_NEEDS.costs = ['expenses']; REPORT_NEEDS.audit = [];
 REPORT_TYPES.push('invoices'); REPORT_NEEDS.invoices = []; REPORT_FILTERS.invoices = ['fperiod'];
 REPORT_OPS.invoices = (sel) => invoicesModel(sel);
 REPORT_PREP.invoices = async () => { await lazyLoad('costfeed'); await lazyLoad('invoices'); await ivcPrepReport(); };
+// the Security report (4.11): its model lives in views/security.js, read on demand when this report is opened; it reads the history of the last 7, 30 or 90 days
+REPORT_TYPES.push('security'); REPORT_NEEDS.security = []; REPORT_FILTERS.security = ['sdays']; REPORT_AREA.security = 'technical';
+REPORT_OPS.security = (sel) => securityModel(sel);
+REPORT_PREP.security = async (sel) => { await lazyLoad('security'); await secPrepReport(sel); };
 Object.assign(REPORT_PREP, {
   audit: async (sel) => {
     const months = await auditMonths(), cur = auditMonthOf(oiso());
@@ -59,7 +63,7 @@ function costsModel() {
 }
 
 /* ---------------- history ---------------- */
-const audWho = (e) => (e.who || '—') + (e.role ? ' (' + (BUILTIN_ROLES.includes(e.role) ? t('team.role.' + e.role) : e.role === 'owner' ? t('team.owner') : e.role) + ')' : '');
+const audWho = (e) => (atx(e.who) || '—') + (e.role ? ' (' + (BUILTIN_ROLES.includes(e.role) ? t('team.role.' + e.role) : e.role === 'owner' ? t('team.owner') : e.role) + ')' : '');
 const audActText = (a) => (t('aud.act.' + a) === 'aud.act.' + a ? a : t('aud.act.' + a));
 const audAreaText = (a) => (t('aud.area.' + a) === 'aud.area.' + a ? a : t('aud.area.' + a));
 function auditModel(sel) {
