@@ -47,9 +47,10 @@ function renderLocked() {
   const note = lockNote; lockNote = '';
   const box = h('div', { class: 'gatebox' });
 
-  const tabs = () => (cfg ? h('div', { class: 'tabs gate-tabs', role: 'tablist', 'aria-label': t('lock.who') },
+  // with a saved connection the two tabs switch the form; on a device with none the administrator's tab opens the first-time sign-in with the GitHub token (#config)
+  const tabs = () => h('div', { class: 'tabs gate-tabs', role: 'tablist', 'aria-label': t('lock.who') },
     [['admin', 'lock.tabAdmin'], ['team', 'lock.tabTeam']].map(([k, key]) => h('button', { class: 'tab', type: 'button', role: 'tab', id: 'gateTab-' + k, 'aria-selected': String(mode === k),
-      onclick: () => { mode = k; ls.set('dsp.mode', k); draw(); } }, t(key)))) : null);
+      onclick: () => { if (!cfg && k === 'admin') { location.hash = '#config'; return; } mode = k; ls.set('dsp.mode', k); draw(); } }, t(key))));
   const shell = (title, sub, ...body) => h('div', { class: 'card gate' }, h('div', { class: 'gate-icon' }, icon('lock')), h('h1', {}, title), h('p', { class: 'muted' }, sub),
     note ? h('p', { class: 'msg warn', role: 'alert', id: 'lockNote' }, note) : null, tabs(), body, h('a', { class: 'small', href: '#doctor', id: 'lnkDoctor' }, t('lock.trouble')));
 
@@ -91,7 +92,7 @@ function renderLocked() {
       }
     } }, user, pw, err, info, btn,
     h('details', { class: 'fbimport', open: !repoVal }, h('summary', {}, t('lock.firstTime')), h('div', { class: 'stack-sm' }, h('p', { class: 'hint' }, t('lock.firstTimeHint')), repo)),
-    cfg ? null : h('a', { class: 'small', href: '#config', id: 'lnkSetup' }, t('lock.setup')));
+    cfg ? null : h('a', { class: 'btn', href: '#config', id: 'lnkSetup' }, t('lock.setup')));
     setTimeout(() => { (user.value ? pw : user).focus(); info.start(); }, 0);
     return shell(t('lock.teamTitle'), t('lock.teamSub'), form);
   }

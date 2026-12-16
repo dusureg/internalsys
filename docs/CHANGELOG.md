@@ -2,6 +2,16 @@
 
 Newest first. Data formats are compatible between versions: 4.10, 4.9, 4.8, 4.7, 4.6, 4.5, 4.4 and 4.3 only **add** files and settings (see [DATA-FORMAT.md](DATA-FORMAT.md#compatibility)).
 
+## 4.11 - in progress (IT hub and team tools; this entry grows as the version is finished)
+
+### Fixed: the administrator's first sign-in on a new device
+
+- On a device where a team member had signed in once, the setup page never opened: the page showed the member form again and the setup link did nothing, so the administrator could not connect that device with the GitHub token. The setup page now always opens, and the lock screen of a device with no saved connection shows the **Administrator** tab and a **Connect this device with my GitHub token** button.
+- The first-time page fills the repository from the address it was opened from, accepts `owner/name` or a GitHub address pasted into either box, ignores spaces, quotes and a leading "Bearer" in the token, and can show the token while typing.
+- It checks everything before it saves anything on the device: the token is accepted, the repository is found, the account may write, and the password is right. A repository that already has its vault asks for the admin password once (not twice); a wrong password says so, naming the repository, instead of failing later. Each failure says what to do next.
+- Wrong passwords on this page are noted for the Security report but never start a wait: the person who holds the token is not locked out of their own device.
+- Tested against the simulated GitHub (suite `s58_first_login`: a fresh device, a device where a member signed in, Arabic, a 360 px phone). Not tested: a real token (the wording of GitHub's own permission pages), a real phone.
+
 ## 4.10 - Documents, service papers, invoices for every cost, pictures from the internet, a loading screen, Settings in tabs, fixes for saved-picture fonts and for switching between phone and desktop
 
 Data formats are compatible: 4.10 only **adds** things (see [DATA-FORMAT.md](DATA-FORMAT.md#compatibility)): two optional sealed files, `data/private/ops/service.json` (service papers) and `data/private/ops/invoices.json` (invoices), and the loading-screen switches inside the two existing look settings. It answers the notes of 20 and 21 November, and the two problems reported on 24 November.

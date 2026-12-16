@@ -33,45 +33,93 @@ function connCard() {
   return h('div', { class: 'card stack-sm' }, h('h2', {}, t('cfg.conn')), h('p', { class: 'hint' }, t('cfg.connHint')), h('div', { class: 'actions' }, make, cp), out);
 }
 
+// The repository as people write it: owner/name, a GitHub address (also with .git or a page of the repository) or an SSH address.
+function parseRepoText(s) {
+  const x = String(s || '').trim().replace(/^git@github\.com:/i, '').replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '').replace(/\.git(?=\/|$)/i, '');
+  const m = /^([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})(?:\/.*)?$/.exec(x);
+  return m ? { user: m[1], repo: m[2] } : null;
+}
+// A token as it is pasted: without spaces, line breaks, quotes or a leading "Bearer".
+const cleanPat = (s) => String(s || '').replace(/^\s*(?:bearer|token)\s+/i, '').replace(/[\s"'`‘’“”​-‍﻿]/g, '');
+const PAT_LOOK = /^(?:github_pat_|gh[pousr]_)[A-Za-z0-9_]{10,}$/;
+// What the token can see: the repository, whether the account may write, and whether the private vault is already there (vault: null = none, else its text).
+async function probeRepo(user, repo, pat) {
+  const base = repoBase(user, repo), r = await gh(base, { pat });
+  let vault = null;
+  try { const v = await gh(base + '/contents/data/private/vault.json', { pat }); vault = v && !Array.isArray(v) && v.encoding === 'base64' ? b64ToText(v.content) : ''; } catch (e) { if (e.status !== 404) throw e; }
+  return { name: r.full_name, isPrivate: !!r.private, noPush: !!(r.permissions && r.permissions.push === false), vault };
+}
+
 function renderConfig() {
-  const cfg = loadCfg();
+  const cfg = loadCfg(), first = !cfg, saveLabel = t(first ? 'cfg.connect' : 'cfg.save');
   const f = {
-    user: h('input', { id: 'cfgUser', required: true, maxlength: 39, spellcheck: 'false', autocapitalize: 'off', placeholder: 'octocat', dir: 'ltr', readonly: !!cfg }),
-    repo: h('input', { id: 'cfgRepo', required: true, maxlength: 100, spellcheck: 'false', autocapitalize: 'off', placeholder: 'my-portal', dir: 'ltr', readonly: !!cfg }),
-    pat: h('input', { id: 'cfgPat', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: cfg ? t('cfg.keepBlank') : 'github_pat_…', dir: 'ltr' }),
+    user: h('input', { id: 'cfgUser', required: true, maxlength: first ? 200 : 39, spellcheck: 'false', autocapitalize: 'off', placeholder: 'octocat', dir: 'ltr', readonly: !!cfg }),
+    repo: h('input', { id: 'cfgRepo', required: true, maxlength: first ? 200 : 100, spellcheck: 'false', autocapitalize: 'off', placeholder: 'my-portal', dir: 'ltr', readonly: !!cfg }),
+    pat: h('input', { id: 'cfgPat', type: 'password', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: cfg ? t('cfg.keepBlank') : 'github_pat_…', dir: 'ltr' }),
     pw: h('input', { id: 'cfgPw', type: 'password', autocomplete: 'new-password', minlength: MIN_ADMIN_PW, placeholder: cfg ? t('cfg.keepBlank') : '' }),
     pw2: h('input', { id: 'cfgPw2', type: 'password', autocomplete: 'new-password', minlength: MIN_ADMIN_PW }),
   };
-  if (cfg) { f.user.value = cfg.user; f.repo.value = cfg.repo; }
+  if (cfg) { f.user.value = cfg.user; f.repo.value = cfg.repo; } else { const g = parseRepoText(guessRepo()); if (g) { f.user.value = g.user; f.repo.value = g.repo; } }       // first time: the repository this page was opened from
   const msg = msgBox();
-  const btnSave = h('button', { class: 'btn primary', type: 'submit', id: 'btnSaveCfg' }, t('cfg.save'));
+  const btnSave = h('button', { class: 'btn primary', type: 'submit', id: 'btnSaveCfg' }, saveLabel);
   const btnTest = h('button', { class: 'btn', type: 'button', id: 'btnTest', onclick: onTest }, t('cfg.test'));
   const btnWipe = h('button', { class: 'btn danger', type: 'button', id: 'btnWipe', onclick: wipeConfig, hidden: !cfg }, t('cfg.reset'));
+  const rowPw2 = fld('cfg.pw2', f.pw2), hintPw = h('p', { class: 'hint', id: 'cfgPwHint' }, t('cfg.pwHint', { n: MIN_ADMIN_PW }));
+  const btnShow = h('button', { class: 'btn ghost small', type: 'button', id: 'btnShowPat', 'aria-pressed': 'false', onclick: () => { const on = f.pat.type === 'password'; f.pat.type = on ? 'text' : 'password'; btnShow.setAttribute('aria-pressed', String(on)); btnShow.textContent = t(on ? 'cfg.hidePat' : 'cfg.showPat'); } }, t('cfg.showPat'));
+  // a repository that already has its vault asks for its admin password once; a new one asks for a new password twice
+  const vaultMode = (v) => { if (!first) return; rowPw2.hidden = !!v; hintPw.textContent = v ? t('cfg.pwExisting') : t('cfg.pwHint', { n: MIN_ADMIN_PW }); f.pw.autocomplete = v ? 'current-password' : 'new-password'; if (v) f.pw2.value = ''; };
+  // owner/name or a GitHub address pasted into either box fills both
+  const splitRepo = (box) => { const p = parseRepoText(box.value); if (p && /[/:]/.test(box.value)) { f.user.value = p.user; f.repo.value = p.repo; } };
+  if (first) { f.user.addEventListener('change', () => splitRepo(f.user)); f.repo.addEventListener('change', () => splitRepo(f.repo)); }
+  const readConn = () => { if (first) { splitRepo(f.user); splitRepo(f.repo); } return { user: f.user.value.trim(), repo: f.repo.value.trim() }; };
+  // what to do next after a failure: the token (rejected, no access) or the way it was copied
+  const helpLines = (e) => [].concat(e && (e.status === 401 || e.status === 403 || e.status === 404) ? [t('cfg.tokenHelp')] : [], first && f.pat.value.trim() && !PAT_LOOK.test(cleanPat(f.pat.value)) ? [t('cfg.patLooks')] : []);
 
   async function onTest() {
-    const user = f.user.value.trim(), repo = f.repo.value.trim(), pat = f.pat.value.trim() || (session && session.pat);
+    const { user, repo } = readConn(), pat = cleanPat(f.pat.value) || (session && session.pat);
     if (!user || !repo || !pat) return setMsg(msg, 'bad', t('cfg.fillFirst'));
     setMsg(msg, '', t('cfg.testing'));
     try {
-      const r = await gh(repoBase(user, repo), { pat });
-      const lines = [t('cfg.connected', { repo: r.full_name })]; let kind = 'ok';
-      if (r.private) { kind = 'warn'; lines.push(t('cfg.private')); }
-      if (r.permissions && r.permissions.push === false) { kind = 'bad'; lines.push(t('cfg.noPush')); }
-      try { await gh(repoBase(user, repo) + '/contents/data/private/vault.json', { pat }); lines.push(t('cfg.vaultFound')); } catch (e) { if (e.status === 404) lines.push(t('cfg.vaultNew')); }
+      const p = await probeRepo(user, repo, pat);
+      const lines = [t('cfg.connected', { repo: p.name })]; let kind = 'ok';
+      if (p.isPrivate) { kind = 'warn'; lines.push(t('cfg.private')); }
+      if (p.noPush) { kind = 'bad'; lines.push(t('cfg.noPush')); }
+      lines.push(t(p.vault !== null ? 'cfg.vaultFound' : 'cfg.vaultNew')); vaultMode(p.vault !== null);
       lines.push(t('cfg.writeNote'));
       setMsg(msg, kind, ...lines);
-    } catch (e) { setMsg(msg, 'bad', e.message); }
+    } catch (e) { setMsg(msg, 'bad', e.message, ...helpLines(e)); }
+  }
+
+  // First sign-in on this device: the token, the repository and the password are checked before anything is saved here.
+  async function firstCheck(user, repo, pat, pw, pw2) {
+    let p;
+    try { p = await probeRepo(user, repo, pat); } catch (e) { return { lines: [e.message].concat(helpLines(e)) }; }
+    vaultMode(p.vault !== null);
+    if (p.noPush) return { lines: [t('cfg.noPush'), t('cfg.noPushHow')] };
+    if (p.vault === null) {
+      if (pw.length < MIN_ADMIN_PW) return { lines: [t('cfg.pwShort', { n: MIN_ADMIN_PW })] };
+      if (pw !== pw2) return { lines: [t('cfg.pwMismatch')] };
+    } else if (p.vault) {
+      let ok = true; try { await unwrapMaster(pw, JSON.parse(p.vault)); } catch (_) { ok = false; }
+      if (!ok) { await secWrong('admin', '', true); return { lines: [t('cfg.wrongVaultPw', { repo: p.name })] }; }       // noted for the Security report; the holder of the token is never made to wait
+    }
+    return { ok: true };
   }
 
   async function onSave(e) {
     e.preventDefault();
-    const user = f.user.value.trim(), repo = f.repo.value.trim(), pat = f.pat.value.trim(), pw = f.pw.value, pw2 = f.pw2.value;
+    const { user, repo } = readConn(), pat = cleanPat(f.pat.value), pw = f.pw.value, pw2 = f.pw2.value;
     if (!/^[A-Za-z0-9-]{1,39}$/.test(user)) return setMsg(msg, 'bad', t('cfg.badUser'));
     if (!/^[A-Za-z0-9._-]{1,100}$/.test(repo)) return setMsg(msg, 'bad', t('cfg.badRepo'));
-    if (!cfg && (!pat || !pw)) return setMsg(msg, 'bad', t('cfg.needBoth'));
-    if (pw && pw.length < MIN_ADMIN_PW) return setMsg(msg, 'bad', t('cfg.pwShort', { n: MIN_ADMIN_PW }));
-    if (pw && pw !== pw2) return setMsg(msg, 'bad', t('cfg.pwMismatch'));
+    if (first && !pat) return setMsg(msg, 'bad', t('cfg.needPat'), t('cfg.tokenHelp'));
+    if (first && !pw) return setMsg(msg, 'bad', t('cfg.needPw'));
+    if (!first && pw && pw.length < MIN_ADMIN_PW) return setMsg(msg, 'bad', t('cfg.pwShort', { n: MIN_ADMIN_PW }));
+    if (!first && pw && pw !== pw2) return setMsg(msg, 'bad', t('cfg.pwMismatch'));
     btnSave.disabled = true; btnSave.textContent = t('cfg.saving'); setMsg(msg, '', t('cfg.checking'));
+    if (first) {
+      const c = await firstCheck(user, repo, pat, pw, pw2);
+      if (!c.ok) { setMsg(msg, 'bad', ...c.lines); btnSave.disabled = false; btnSave.textContent = saveLabel; return; }
+    }
     const prevRaw = ls.get(LS_CFG), prevSession = session, prevMasterP = masterP;
     try {
       const patPlain = pat || (session && session.pat);
@@ -90,13 +138,13 @@ function renderConfig() {
       audit({ area: 'config', act: cfg ? 'update' : 'create', ref: 'connection', title: user + '/' + repo, ch: [].concat(pat ? [['token', '•••', '•••']] : [], pw ? [['password', '•••', '•••']] : []) });
       let note = '';
       if (cfg && pat) { try { const r = await reissueAccess(); if (r.failed) note = t('cfg.reissuePartial', { n: nf(r.failed) }); } catch (_) { note = t('cfg.reissueFail'); } }       // team members keep working with the new token
-      armIdle(); toast(note || t('cfg.saved'), note ? 'bad' : 'ok');
+      if (first) secFlush('admin'); armIdle(); toast(note || (first ? t('cfg.savedFirst', { repo: user + '/' + repo }) : t('cfg.saved')), note ? 'bad' : 'ok');
       if (location.hash === '#dashboard') route(); else location.hash = '#dashboard';
     } catch (err) {
       if (prevRaw === null) { try { localStorage.removeItem(LS_CFG); } catch (_) { /* ignore */ } } else ls.set(LS_CFG, prevRaw);
       session = prevSession; masterP = prevMasterP;
       setMsg(msg, 'bad', t('cfg.failed'), err.message);
-    } finally { btnSave.disabled = false; btnSave.textContent = t('cfg.save'); }
+    } finally { btnSave.disabled = false; btnSave.textContent = saveLabel; }
   }
 
   mount(h('section', { class: 'stack' },
@@ -106,9 +154,12 @@ function renderConfig() {
       h('div', { class: 'grid2' }, fld('cfg.user', f.user), fld('cfg.repo', f.repo)),
       cfg ? h('p', { class: 'hint' }, t('cfg.repoLocked')) : null,
       fld('cfg.pat', f.pat, 'cfg.patHint'),
-      h('div', { class: 'grid2' }, fld('cfg.pw', f.pw), fld('cfg.pw2', f.pw2)),
-      h('p', { class: 'hint' }, t('cfg.pwHint', { n: MIN_ADMIN_PW })),
+      first ? h('div', { class: 'actions' }, btnShow) : null,
+      h('div', { class: 'grid2' }, fld('cfg.pw', f.pw), rowPw2),
+      hintPw,
       h('p', { class: 'hint' }, t('cfg.publicHint')),
-      h('div', { class: 'actions' }, btnSave, btnTest, btnWipe), msg),
+      h('div', { class: 'actions' }, btnSave, btnTest, btnWipe), msg,
+      first ? h('a', { class: 'small', href: '#signin', id: 'lnkMember' }, t('cfg.iAmMember')) : null),
     ...(cfg ? [thisPageCard(), connCard()] : [importCard()])));
+  if (first) setTimeout(() => (f.user.value ? f.pat : f.user).focus(), 0);
 }

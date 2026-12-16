@@ -32,12 +32,14 @@ async function secPrint(name) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('dsp-sec-v1:' + n)))).slice(0, 10);
 }
 const secLeft = () => Math.max(0, secRead().until - Date.now());            // milliseconds of waiting left on this device
-// one wrong try. Returns { wait: seconds this try costs (0 = none), left: wrong tries left before a wait starts }
-async function secWrong(kind, name) {
+// one wrong try. Returns { wait: seconds this try costs (0 = none), left: wrong tries left before a wait starts }.
+// free = the first sign-in of the administrator on a device (they hold the GitHub token): the try is noted for the report but never counts toward a wait
+async function secWrong(kind, name, free) {
   const s = secRead(), p = secPolicy(), now = Date.now(), fp = kind === 'team' ? await secPrint(name) : '';
   if (now - s.last > 864e5) s.run = 0;                                         // a day without a wrong try starts the count again
-  s.run++; s.last = now;
-  const wait = p.on && s.run >= p.tries ? Math.min(p.cap, Math.round(p.wait * Math.pow(p.mult, s.run - p.tries))) : 0;
+  if (!free) s.run++;
+  s.last = now;
+  const wait = !free && p.on && s.run >= p.tries ? Math.min(p.cap, Math.round(p.wait * Math.pow(p.mult, s.run - p.tries))) : 0;
   if (wait) s.until = now + wait * 1000;
   s.list.push([now, kind === 'team' ? 'team' : 'admin', fp, wait]); s.list = s.list.slice(-SEC_LIST_MAX);
   secWrite(s);

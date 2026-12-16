@@ -74,7 +74,7 @@ All scripts share ONE global scope (no modules, no build step), so the order bel
 | 39 | `<admin>/js/views/stage-editor.js` | stage and checklist editor | `stageEditor`, `uid` |
 | 40 | `<admin>/js/sec-tries.js` | wrong sign-in tries: the record, the wait, and the hand-over to the history | `LS_SEC`, `LS_SEC_P`, `SEC_LIST_MAX`, `secRead`, `secWrite`, `secPolicy`, `secCache`, `secPrint`, `secLeft`, `secWrong`, `secPending`, `secFlush` |
 | 41 | `<admin>/js/views/gate.js` | sign-in screen | `REPO_PAIR`, `guessRepo`, `goHome`, `secBox`, `renderLocked`, `wipeConfig` |
-| 42 | `<admin>/js/views/config.js` | Configuration screen | `CONN_PREFIX`, `connCode`, `importConn`, `importCard`, `thisPageCard`, `connCard`, `renderConfig` |
+| 42 | `<admin>/js/views/config.js` | Configuration screen | `CONN_PREFIX`, `connCode`, `importConn`, `importCard`, `thisPageCard`, `connCard`, `parseRepoText`, `cleanPat`, `PAT_LOOK`, `probeRepo`, `renderConfig` |
 | 43 | `<admin>/js/views/settings-contract.js` | Settings: the contract card and the signature editor | `SIG_W`, `SIG_H`, `sigFromCanvas`, `signatureFromFile`, `sigPad`, `signatureEditor`, `templatesBlock`, `contractCard` |
 | 44 | `<admin>/js/views/settings-more.js` | more cards of the Settings screen: internal codes, labels, cost types, brands, the config file | `codesCard`, `labelsCard`, `costCatsCard`, `brandsCard`, `CFG_KIND`, `CFG_V`, `CFG_MAX`, `cfgExport`, `cfgApply`, `configCard`, `cfgDone` |
 | 45 | `<admin>/js/views/settings.js` | Settings screen | `openTypes`, `draftSet`, `logoFromFile`, `SET_TABS`, `setTab`, `renderSettings` |

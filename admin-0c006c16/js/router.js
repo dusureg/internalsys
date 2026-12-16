@@ -33,9 +33,9 @@ async function route(opts = {}) {
   if (hash === '#doctor') { setNav(!!session); if (session) paintNav('doctor'); return renderDoctor(token); }     // the check that explains a failed start works without signing in
   if (!cfg) { // first run: nothing to protect yet, go straight to setup (a team member's device has no setup: they sign in)
     setNav(false);
+    if (hash === '#config') return renderConfig();                                                                        // the administrator's first sign-in (GitHub token) always opens, also on a device where a member signed in before
     if (hash === '#signin' || /^#join\//.test(hash) || ls.get(LS_TEAM)) return renderLocked();                         // a device that already signed a member in opens the sign-in page
-    if (hash !== '#config') { location.replace('#config'); return; }
-    return renderConfig();
+    location.replace('#config'); return;
   }
   if (!session) { setNav(false); return renderLocked(); }
 
