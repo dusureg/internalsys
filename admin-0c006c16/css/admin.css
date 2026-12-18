@@ -80,7 +80,7 @@
 .pg-bar strong{font-variant-numeric:tabular-nums;min-width:3.2em;text-align:end}
 .pg-big .bar{height:14px}.pg-big .pg-bar strong{font-size:26px}
 .pg-screen .check{min-height:44px;padding:2px 0}
-.pg-screen input[type=checkbox]{width:22px;height:22px;flex:none}
+.pg-screen input[type=checkbox],.pg-screen input[type=radio]{width:22px;height:22px;flex:none}
 .pg-part{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,170px) auto;gap:10px;align-items:center;padding:10px 12px;border:var(--bw,1px) solid var(--line);border-radius:calc(10px*var(--rk,1));background:var(--card-2)}
 .pg-part .nm{font-weight:600;overflow-wrap:anywhere}
 @media (max-width:560px){.pg-part{grid-template-columns:1fr}}
@@ -265,3 +265,18 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:6px 0;width:100%}
 .attrow{gap:8px 12px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
 .attrow:last-child{border-bottom:0}
 .attrow .actions{flex-wrap:wrap}
+
+/* 4.11 notifications: the bell in the top bar, its panel and the toasts (js/notify.js) */
+.bell-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px}
+.bell-btn[hidden]{display:none}
+.nt-badge{position:absolute;top:-4px;inset-inline-end:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:var(--bg);font-size:11px;line-height:18px;font-weight:700;text-align:center}
+.nt-panel{position:fixed;top:64px;inset-inline-end:8px;width:min(360px,calc(100vw - 16px));max-height:min(72vh,540px);overflow:auto;z-index:45;box-shadow:var(--shadow)}
+.nt-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.nt-item{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:calc(10px*var(--rk,1))}
+.nt-item.new{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.nt-body{display:grid;gap:2px;min-width:0;flex:1;overflow-wrap:anywhere}
+.nt-prefs{margin-top:10px}
+.nt-prefs summary{cursor:pointer;min-height:40px;display:flex;align-items:center}
+.nt-toast{display:flex;gap:10px;align-items:center;text-align:start;max-width:min(420px,92vw)}
+.nt-toast button{min-width:40px;min-height:40px}
+.nt-toast .nt-body strong{display:block}

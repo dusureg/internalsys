@@ -43,7 +43,7 @@ async function loadSettings() {
     if (e.status !== 404) throw e; session.settings = defaultSettings();
   }
   const st = session.settings;
-  st.brand = sanitizeBrand(st.brand); if (st.defaultDays === undefined) st.defaultDays = 30; if (!st.reportFooter) st.reportFooter = { en: '', ar: '' };
+  st.brand = sanitizeBrand(st.brand); if (st.defaultDays === undefined) st.defaultDays = 30; if (!st.reportFooter) st.reportFooter = { en: '', ar: '' }; st.tokenExpires = /^\d{4}-\d{2}-\d{2}$/.test(st.tokenExpires || '') ? st.tokenExpires : '';
   st.contract = normContract(st.contract); if (typeof st.inboxKey !== 'string') st.inboxKey = ''; st.codes = normCodes(st.codes); st.paper = normPaper(st.paper); st.labels = normLabels(st.labels); st.brands = normBrands(st.brands); st.costCats = normCostCats(st.costCats); applyCostCats(st.costCats);
   st.control = normControl(st.control); st.tech = normTech(st.tech); st.adminLook = normAdminLook(st.adminLook); st.docLook = normDocLook(st.docLook); st.loadFx = normLoadFx(st.loadFx);
   brand = st.brand; applyBrand(); applyDocLook(st.docLook); if (typeof refreshNav === 'function') setTimeout(refreshNav);

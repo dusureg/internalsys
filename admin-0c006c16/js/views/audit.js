@@ -13,7 +13,7 @@ let audSel = { month: '', who: '', area: '', act: '', q: '', ref: '', shown: 40 
 const AUD_PAGE = 40;
 // where an entry's record can be opened (null = nowhere to go)
 const AUD_LINKS = { client: (r) => '#manage/' + r, suppliers: (r) => '#suppliers/' + r, inventory: (r) => '#inventory/' + r, logistics: (r) => '#logistics/' + r, expenses: (r) => '#expenses/' + r };
-const AUD_TONE = { create: 'done', update: 'progress', delete: 'late', block: 'late', pause: 'pending', forced: 'late', rotate: 'late', export: 'pending', import: 'done', wrong: 'late', wait: 'late', ok: 'pending' };
+const AUD_TONE = { create: 'done', update: 'progress', delete: 'late', block: 'late', pause: 'pending', forced: 'late', rotate: 'late', export: 'pending', import: 'done', wrong: 'late', wait: 'late', ok: 'pending', upload: 'done' };
 const audMonthLabel = (k) => { const [y, m] = k.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' }); };
 
 async function renderAudit(token, ref) {

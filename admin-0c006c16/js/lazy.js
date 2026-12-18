@@ -18,6 +18,7 @@ const LAZY = {
   versions: ['i18n/versions.en.js', 'i18n/versions.ar.js', 'js/views/versions.js'],
   security: ['css/security.css', 'i18n/security.en.js', 'i18n/security.ar.js', 'js/views/security.js'],
   online: ['css/online.css', 'i18n/online.en.js', 'i18n/online.ar.js', 'js/views/online-images.js'],
+  config: ['i18n/config.en.js', 'i18n/config.ar.js', 'js/views/config.js'],
   look: ['css/look-editor.css', 'i18n/look.en.js', 'i18n/look.ar.js', 'js/views/look-editor.js'],
 };
 const lazyDone = {};

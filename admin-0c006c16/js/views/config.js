@@ -1,7 +1,7 @@
 /**
  * <admin>/js/views/config.js  -  Configuration screen
  * Connection (owner, repository, token), admin password change, connection code for other devices, wipe.
- * Loaded by: admin page
+ * Loaded by: admin page (on demand)
  */
 'use strict';
 
@@ -55,11 +55,13 @@ function renderConfig() {
   const f = {
     user: h('input', { id: 'cfgUser', required: true, maxlength: first ? 200 : 39, spellcheck: 'false', autocapitalize: 'off', placeholder: 'octocat', dir: 'ltr', readonly: !!cfg }),
     repo: h('input', { id: 'cfgRepo', required: true, maxlength: first ? 200 : 100, spellcheck: 'false', autocapitalize: 'off', placeholder: 'my-portal', dir: 'ltr', readonly: !!cfg }),
+    exp: h('input', { id: 'cfgExp', type: 'date', dir: 'ltr' }),
     pat: h('input', { id: 'cfgPat', type: 'password', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', placeholder: cfg ? t('cfg.keepBlank') : 'github_pat_…', dir: 'ltr' }),
     pw: h('input', { id: 'cfgPw', type: 'password', autocomplete: 'new-password', minlength: MIN_ADMIN_PW, placeholder: cfg ? t('cfg.keepBlank') : '' }),
     pw2: h('input', { id: 'cfgPw2', type: 'password', autocomplete: 'new-password', minlength: MIN_ADMIN_PW }),
   };
   if (cfg) { f.user.value = cfg.user; f.repo.value = cfg.repo; } else { const g = parseRepoText(guessRepo()); if (g) { f.user.value = g.user; f.repo.value = g.repo; } }       // first time: the repository this page was opened from
+  const expWas = (cfg && session && session.settings && session.settings.tokenExpires) || ''; f.exp.value = expWas;       // the date the administrator typed for the token (optional)
   const msg = msgBox();
   const btnSave = h('button', { class: 'btn primary', type: 'submit', id: 'btnSaveCfg' }, saveLabel);
   const btnTest = h('button', { class: 'btn', type: 'button', id: 'btnTest', onclick: onTest }, t('cfg.test'));
@@ -103,7 +105,7 @@ function renderConfig() {
       let ok = true; try { await unwrapMaster(pw, JSON.parse(p.vault)); } catch (_) { ok = false; }
       if (!ok) { await secWrong('admin', '', true); return { lines: [t('cfg.wrongVaultPw', { repo: p.name })] }; }       // noted for the Security report; the holder of the token is never made to wait
     }
-    return { ok: true };
+    return { ok: true, existing: p.vault !== null };
   }
 
   async function onSave(e) {
@@ -111,13 +113,18 @@ function renderConfig() {
     const { user, repo } = readConn(), pat = cleanPat(f.pat.value), pw = f.pw.value, pw2 = f.pw2.value;
     if (!/^[A-Za-z0-9-]{1,39}$/.test(user)) return setMsg(msg, 'bad', t('cfg.badUser'));
     if (!/^[A-Za-z0-9._-]{1,100}$/.test(repo)) return setMsg(msg, 'bad', t('cfg.badRepo'));
+    const exp = f.exp.value.trim();
+    if (exp && !/^\d{4}-\d{2}-\d{2}$/.test(exp)) return setMsg(msg, 'bad', t('cfg.badExp'));
+    if (cfg && pat && expWas && exp === expWas) return setMsg(msg, 'bad', t('cfg.expOld'));      // a new token with the old token's date would remind at the wrong time
     if (first && !pat) return setMsg(msg, 'bad', t('cfg.needPat'), t('cfg.tokenHelp'));
     if (first && !pw) return setMsg(msg, 'bad', t('cfg.needPw'));
     if (!first && pw && pw.length < MIN_ADMIN_PW) return setMsg(msg, 'bad', t('cfg.pwShort', { n: MIN_ADMIN_PW }));
     if (!first && pw && pw !== pw2) return setMsg(msg, 'bad', t('cfg.pwMismatch'));
     btnSave.disabled = true; btnSave.textContent = t('cfg.saving'); setMsg(msg, '', t('cfg.checking'));
+    let known = false;                                       // the repository already holds a vault: a new token for an existing system
     if (first) {
       const c = await firstCheck(user, repo, pat, pw, pw2);
+      known = !!c.existing;
       if (!c.ok) { setMsg(msg, 'bad', ...c.lines); btnSave.disabled = false; btnSave.textContent = saveLabel; return; }
     }
     const prevRaw = ls.get(LS_CFG), prevSession = session, prevMasterP = masterP;
@@ -132,12 +139,12 @@ function renderConfig() {
       masterP = null;
       const master = await needMaster();                       // creates or opens data/private/vault.json: first real write to the repository
       if (cfg && pw) await putFile('data/private/vault.json', JSON.stringify(await wrapMaster(pw, master.raw)), 'Update vault');
-      await loadSettings(); await saveSettings();             // proves the token can write
+      await loadSettings(); session.settings.tokenExpires = exp; await saveSettings();             // proves the token can write (and keeps the date the bell reminds about)
       await publishBrand();                                    // public company profile for the client site
       session.key = key; session.pw = null;
       audit({ area: 'config', act: cfg ? 'update' : 'create', ref: 'connection', title: user + '/' + repo, ch: [].concat(pat ? [['token', '•••', '•••']] : [], pw ? [['password', '•••', '•••']] : []) });
       let note = '';
-      if (cfg && pat) { try { const r = await reissueAccess(); if (r.failed) note = t('cfg.reissuePartial', { n: nf(r.failed) }); } catch (_) { note = t('cfg.reissueFail'); } }       // team members keep working with the new token
+      if (pat && (cfg || known)) { try { const r = await reissueAccess(); if (r.failed) note = t('cfg.reissuePartial', { n: nf(r.failed) }); } catch (_) { note = t('cfg.reissueFail'); } }       // team members keep working with the new token
       if (first) secFlush('admin'); armIdle(); toast(note || (first ? t('cfg.savedFirst', { repo: user + '/' + repo }) : t('cfg.saved')), note ? 'bad' : 'ok');
       if (location.hash === '#dashboard') route(); else location.hash = '#dashboard';
     } catch (err) {
@@ -154,6 +161,7 @@ function renderConfig() {
       h('div', { class: 'grid2' }, fld('cfg.user', f.user), fld('cfg.repo', f.repo)),
       cfg ? h('p', { class: 'hint' }, t('cfg.repoLocked')) : null,
       fld('cfg.pat', f.pat, 'cfg.patHint'),
+      fld('cfg.exp', f.exp, 'cfg.expHint'),
       first ? h('div', { class: 'actions' }, btnShow) : null,
       h('div', { class: 'grid2' }, fld('cfg.pw', f.pw), rowPw2),
       hintPw,

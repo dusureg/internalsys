@@ -12,6 +12,8 @@ from s17_finance import num
 
 MON = datetime.date.today().strftime('%Y-%m')
 FIRST, TODAY = MON + '-01', datetime.date.today().isoformat()
+_d = datetime.date.today()
+WORKDAY = ((_d - datetime.timedelta(days=1)) if _d.day > 1 else (_d + datetime.timedelta(days=1))).isoformat() if _d.weekday() == 4 else _d.isoformat()      # Friday is the rest day of the default policy and its overtime is paid double: the overtime of the checks below is put on a working day
 LAST = (datetime.date(int(MON[:4]) + (int(MON[5:]) // 12), int(MON[5:]) % 12 + 1, 1) - datetime.timedelta(days=1)).isoformat()
 PEOPLE = 'data/private/ops/people.json'
 PAYFILE = f'data/private/staff/pay-{MON}.json'
@@ -113,7 +115,7 @@ def run(S):
     # overtime of the monthly person: 5 h x 1.5 x 38.46
     pg.click(f'button[data-pid="{A}"]'); pg.wait_for_selector('#personPay')
     r.check('the person card repeats the worked-out hourly and daily rates', '38.46' in pg.inner_text('#personPay') and '307.69' in pg.inner_text('#personPay'))
-    pg.select_option('#entType', 'overtime'); pg.fill('#entHours', '5'); pg.fill('#entDate', TODAY); pg.click('#btnAddEntry'); toast_text(pg, 'Saved'); pg.wait_for_selector('#payTable')
+    pg.select_option('#entType', 'overtime'); pg.fill('#entHours', '5'); pg.fill('#entDate', WORKDAY); pg.click('#btnAddEntry'); toast_text(pg, 'Saved'); pg.wait_for_selector('#payTable')
     ra = pay_row(pg, A)
     r.check('5 hours of overtime on 8,000 a month come to 288.46 (38.46 x 1.5 x 5)', abs(ra['ot'] - 288.46) < 0.011 and abs(ra['gross'] - 8288.46) < 0.011, str(ra))
     pg.select_option('#adjType', 'advance'); pg.fill('#adjAmount', '1000'); pg.click('#btnAddAdj'); toast_text(pg, 'Saved'); pg.wait_for_selector('#payTable')

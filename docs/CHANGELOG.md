@@ -4,6 +4,29 @@ Newest first. Data formats are compatible between versions: 4.10, 4.9, 4.8, 4.7,
 
 ## 4.11 - in progress (IT hub and team tools; this entry grows as the version is finished)
 
+### Added: internal notifications (a bell and toasts)
+
+- A **bell** in the top bar (administrator and team members once signed in) with a panel and toasts: *a member signed in*, *somebody uploaded a file* (pictures, a video or an attachment; read from the History, so only people who may open the History are told, and what you did yourself is never announced to you), *your connection is offline / poor / back* (the browser's online and offline events and the time the page's own GitHub requests take: two slow ones within a minute say "poor", a quick one says "back"), *a new version of this page is ready, refresh* (the stamp of the page's own file is compared every five minutes), and *your GitHub token ends soon* (below). Each kind has its own **switch**, kept on this device.
+- It works **only while the page is open**: no server can reach a closed page. Nothing is sent anywhere; the list lives in memory and is cleared when the page is locked or closed.
+- Uploads are now written to the History (a new word, *Uploaded*), so other people's uploads can be announced.
+- Found while testing and fixed: the bell showed the word "null" (a `replaceChildren(null)`), and a click on its badge closed the panel at once (the badge is painted again, so the click's target had left the page).
+- Tested: `s59_notifications` (bell, offline / online, slow and quick requests, version stamp, a member signing in from another context, an upload by somebody else, switches, Arabic, a 360 px phone, lock). Not tested: a real network going away, a real GitHub's timing, a real phone.
+
+### Added: a reminder before the GitHub token ends
+
+- An organization can limit a GitHub token to 90 days (GitHub's own default for fine-grained tokens is 366 days; classic tokens have no limit by default; an owner or an enterprise can set it shorter). GitHub gives the page no documented way to read a token's end date, so **Configuration** has an optional field, *The token's end date*. It is kept in the sealed settings (`settings.tokenExpires`, `YYYY-MM-DD`), and the bell tells the administrator **14, 7 and 1 days before** and when it has ended, once per stage per device. Entering a new token while the old date is still there is refused until the date is changed or emptied.
+- **Fixed with it:** a new token typed on the *first-time* page for a repository that already has its vault (the way back in when a device was locked while the token ran out) now also writes every member's access file again, as the Configuration page already did; before, members kept the ended token until the administrator saved Configuration once more.
+- No new outside service and no cost.
+
+### Changed: the first visit of the admin page is lighter
+
+- The Configuration / first sign-in screen and its texts are read only when opened (a new on-demand part, `config`), which keeps the first visit under its budget (96 files, 372 KB gzip) with the notification code in it.
+
+### Fixed: the Active / Paused / Stopped choice (and every radio button)
+
+- A radio button was drawn as a full-width field, which squeezed its words to nothing: on a phone the *Client access* choice showed three round buttons far apart and the words *Active*, *Paused* and *Stopped* one letter per line. Radio buttons now keep their own size (the same as checkboxes), here and in the import mode choice.
+- The layout audit (shared by `s20_audit` and `s47_look_audit`) has a new hard rule, `squeezed-text`: it fails when words are wrapped into a sliver, so this kind of break is caught on every audited screen, in every theme, in English and Arabic. `s45_access` also measures the three choices.
+
 ### Fixed: the administrator's first sign-in on a new device
 
 - On a device where a team member had signed in once, the setup page never opened: the page showed the member form again and the setup link did nothing, so the administrator could not connect that device with the GitHub token. The setup page now always opens, and the lock screen of a device with no saved connection shows the **Administrator** tab and a **Connect this device with my GitHub token** button.

@@ -159,6 +159,7 @@ async function uploadPhotos(p, files, status, redraw, captions) {              /
     }
   } catch (e) { errors.push(e.message); }
   if (done) { try { await saveEditor(true); } catch (e) { errors.push(e.message); } }
+  if (done) audit({ area: 'client', act: 'upload', ref: rec.id, title: (rec.client && rec.client.name) || rec.id, note: ak('nt.aud.photos', { n: done }) });       // one entry for the whole batch (4.11: the notification bell tells the others)
   if (errors.length) setMsg(status, 'bad', t('ph.uploadFailed', { n: nf(errors.length) }), ...errors); else setMsg(status, 'ok', t('ph.uploaded', { n: nf(done) }));
   toast(errors.length ? t('ph.uploadFailed', { n: nf(errors.length) }) : t('ph.uploaded', { n: nf(done) }), errors.length ? 'bad' : 'ok');   // the screen is redrawn after the save, so say it here too
 }
@@ -237,6 +238,7 @@ async function uploadVideo(p, file, status, redraw) {
     imgUrls.set(rec.id + '/' + id + '.t', Promise.resolve(URL.createObjectURL(new Blob([poster], { type: 'image/jpeg' }))));
     p.photos.push({ id, kind: 'video', mime, size: bytes.length, caption: '', date: todayStr() }); touch(); redraw();
     await saveEditor(true);
+    audit({ area: 'client', act: 'upload', ref: rec.id, title: (rec.client && rec.client.name) || rec.id, note: ak('nt.aud.video') });
     setMsg(status, 'ok', t('vid.uploaded', { name: file.name })); toast(t('vid.uploaded', { name: file.name }), 'ok');
   } catch (e) { fail(e.message); }
 }

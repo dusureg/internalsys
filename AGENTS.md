@@ -6,7 +6,7 @@ This file is for tools. People should start with `README.md` and `docs/DEVELOPME
 
 The Dusur Production & Client Portal: a **serverless** static site on GitHub Pages. Two pages: the public client page (`index.html`, `assets/`) and a private admin page in a folder named `admin-<random>` (written `<admin>` below; never print, guess or commit its real name in public text). Data lives in the same repository as JSON files, encrypted in the browser (CryptoJS AES-256 for client files, WebCrypto AES-GCM with PBKDF2 310,000 for the sealed files). The only "backend" is the GitHub REST API called from the admin's browser. There is no database and no server.
 
-Version in use: see `docs/CHANGELOG.md`. Planned next: 4.11 platform upgrade (TypeScript, Vite, React, Tailwind, built by GitHub Actions, done gradually). **Until that starts, the rules below hold as written.**
+Version in use: see `docs/CHANGELOG.md`. Planned next: 4.11 IT hub and team tools (in progress), 4.12 storage, backup and financial statements, then 4.13 platform upgrade (TypeScript, Vite, React, Tailwind, built by GitHub Actions, done gradually) and 4.14 design restructuring (see `docs/FEATURES.md`). **Until the platform upgrade starts, the rules below hold as written.**
 
 ## Rules that must never be broken
 

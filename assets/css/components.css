@@ -10,7 +10,7 @@ label{display:grid;gap:6px;font-weight:600;font-size:13px;color:var(--muted)}
 input,textarea,select{width:100%;font:inherit;color:var(--text);background:var(--input);border:var(--bw,1px) solid var(--line);border-radius:calc(10px*var(--rk,1));padding:9px 12px;outline:none;min-width:0}
 input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 textarea{resize:vertical;min-height:84px}
-input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--accent-2)}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;padding:0;flex:none;accent-color:var(--accent-2)}      /* a radio is not a full-width field: without this its label was squeezed to nothing and wrapped letter by letter */
 input[type=file]{padding:7px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}

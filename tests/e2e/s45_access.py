@@ -35,6 +35,8 @@ def run(S):
     # ================= pause one client =================
     open_editor(pg, cid)
     r.check('the client editor has a Client access card, Active at first, with no note boxes', pg.is_checked('#accState-active') and pg.locator('#accDetail:visible').count() == 0 and 'Active' in pg.inner_text('#accBadge'))
+    lay = pg.evaluate("""() => ['active', 'paused', 'stopped'].map((v) => { const i = document.querySelector('#accState-' + v), l = i.closest('label'), s = l.querySelector('span'); return [Math.round(i.getBoundingClientRect().width), Math.round(s.getBoundingClientRect().width), Math.round(l.getBoundingClientRect().height)]; })""")
+    r.check('the access choices are laid out as radio + words in one row each (was: the words squeezed into one letter per line)', all(w <= 24 and sw >= 40 and hh <= 60 for w, sw, hh in lay), str(lay))
     pg.check('#accState-paused')
     r.check('choosing Paused shows the notes (English and Arabic) and the day the page opens again, and says plainly that a pause is not a lock',
             all(pg.locator(x).count() == 1 for x in ('#accNoteEn', '#accNoteAr', '#accUntil')) and 'not a lock' in pg.inner_text('#accHint') and 'Paused' in pg.inner_text('#accBadge'))

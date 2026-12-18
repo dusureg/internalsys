@@ -33,7 +33,7 @@ async function route(opts = {}) {
   if (hash === '#doctor') { setNav(!!session); if (session) paintNav('doctor'); return renderDoctor(token); }     // the check that explains a failed start works without signing in
   if (!cfg) { // first run: nothing to protect yet, go straight to setup (a team member's device has no setup: they sign in)
     setNav(false);
-    if (hash === '#config') return renderConfig();                                                                        // the administrator's first sign-in (GitHub token) always opens, also on a device where a member signed in before
+    if (hash === '#config') { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' })); return lazyLoad('config').then(() => (token === routeToken ? renderConfig() : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }                                                                        // the administrator's first sign-in (GitHub token) always opens, also on a device where a member signed in before
     if (hash === '#signin' || /^#join\//.test(hash) || ls.get(LS_TEAM)) return renderLocked();                         // a device that already signed a member in opens the sign-in page
     location.replace('#config'); return;
   }
@@ -47,7 +47,7 @@ async function route(opts = {}) {
   paintNav(view === 'reports' ? reportsNav(hash) : view);
   if (session.must && view !== 'account') { location.replace('#account'); return; }                          // a new member chooses their own password first
   if (!viewAllowed(view)) return mount(notice(t('perm.denied'), t('perm.deniedSub'), 'bad', { actions: [h('a', { class: 'btn', href: '#dashboard' }, t('nav.dashboard'))] }));
-  if (view === 'config') return renderConfig();
+  if (view === 'config') { mount(notice(t('ops.loading'), t('ops.loadingSub'), 'info', { spinner: true, skel: 'table' })); return lazyLoad('config').then(() => (token === routeToken ? renderConfig() : null)).catch((e) => { if (token === routeToken) mount(notice(t('err.load'), e.message, 'bad', { actions: [h('button', { class: 'btn', type: 'button', onclick: () => route() }, t('act.retry'))] })); }); }
   if (view === 'team') return renderTeam(token);
   if (view === 'staff') return renderStaff(token, hash.split('/').slice(1).join('/'));
   if (view === 'control') return renderControl(token);

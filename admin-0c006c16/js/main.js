@@ -33,7 +33,7 @@ addEventListener('beforeunload', (e) => {
   if ((ed && ed.dirty) || (opsEd && opsEd.dirty) || (auditPending() && auditErr)) { e.preventDefault(); e.returnValue = ''; }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && session && auditPending()) flushAudit(); });
-  route();
+  route(); ntStart();
 }
 boot().catch((e) => {
   try { fatal('Error', String((e && e.message) || e)); } catch (_) {

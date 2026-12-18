@@ -38,6 +38,18 @@ AUDIT_JS = r"""(opts) => {
   document.querySelectorAll('a[target=_blank]:not([rel~=noopener])').forEach((e) => add('noopener', e));
   document.querySelectorAll('input[type=password]:not([autocomplete])').forEach((e) => add('autocomplete', e));
 
+  // ---- words squeezed into a sliver: a control that took the whole row left its label no room, so the words wrapped one letter per line (4.11: the Active / Paused / Stopped choice)
+  document.body.querySelectorAll('span, label, p, a, button, td, th, li, h1, h2, h3, h4, div').forEach((e) => {
+    const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ');
+    if (own.length < 5) return;
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);                  // not vis(): a squeezed label can be 0 px wide
+    const lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.25, tops = new Set();
+    for (const n of e.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const q of rg.getClientRects()) tops.add(Math.round(q.top / (lh / 2))); }
+    const chars = own.replace(/\s+/g, '').length, lines = tops.size;                // the lines the words really take (not the height of the cell: a table row is as tall as its tallest cell)
+    if (r.width >= 30 || lines < chars * 0.6 || s.display === 'none' || s.visibility === 'hidden' || e.closest('[hidden],[inert]') || /vertical|sideways/.test(s.writingMode) || (s.textOverflow === 'ellipsis' && s.whiteSpace === 'nowrap')) return;       // nearly one letter per line
+    add('squeezed-text', e, Math.round(r.width) + ' px wide');
+  });
+
   // ---- names: every control must say what it is
   document.querySelectorAll('input:not([type=hidden]), select, textarea').forEach((e) => {
     if (!vis(e) && e.type !== 'checkbox') return;                                  // a hidden file input is opened by its button
@@ -85,7 +97,7 @@ try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.ha
 try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__perf.tasks++; window.__perf.tbt += Math.max(0, e.duration - 50); } }).observe({ type: 'longtask', buffered: true }); } catch (e) {}"""
 
 # the rules a screen must never break (the softer ones are listed in the JSON only); s28_audit_new uses the same list for the screens added in v4.5
-HARD = ['no-label', 'no-name', 'h-scroll', 'stray-text', 'tap-under-24', 'input-font-under-16', 'dup-id', 'page-title', 'viewport', 'lang-dir', 'img-alt', 'noopener', 'autocomplete', 'focus-ring-missing', 'h1-count', 'contrast-low', 'contrast-near', 'tap-under-40']
+HARD = ['no-label', 'no-name', 'h-scroll', 'stray-text', 'tap-under-24', 'input-font-under-16', 'dup-id', 'page-title', 'viewport', 'lang-dir', 'img-alt', 'noopener', 'autocomplete', 'focus-ring-missing', 'h1-count', 'contrast-low', 'contrast-near', 'tap-under-40', 'squeezed-text']
 findings, perf = {}, {}
 
 

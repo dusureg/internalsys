@@ -326,6 +326,7 @@ Changing the prefix affects **new** IDs and SKUs only.
 ### Configuration
 
 - **Connection**: GitHub user, repository, token, and the admin password. Leave the token and password fields blank to keep the stored ones. *Test connection* reports the repository, public or private, and whether the token can write.
+- **The token's end date** (optional): GitHub shows it when you make the token. Type it here and the bell reminds you 14, 7 and 1 days before and on the day it ends (only while the page is open). Some organizations limit a token to 90 days; see *When the GitHub token ends* below.
 - **Use on another device**: *Create connection code*, paste it into the other device's *Import connection code* box, then unlock there with the same password.
 - **Reset**: removes this browser's stored connection.
 
@@ -362,6 +363,16 @@ The client picks a score from 1 to 10 and optionally writes a comment. If you se
 ## Fonts
 
 English is set in **IBM Plex Sans** and Arabic in **IBM Plex Sans Arabic**, on both sites and on the printed papers. They load from Google Fonts after the page has appeared, so the first moment may show your phone's own font; if the fonts cannot be reached the page simply keeps the system font. To serve the fonts from your own repository instead (faster, no third party): see [tools/README.md](../tools/README.md#get-fontspy-self-host-the-ibm-plex-fonts).
+
+## When the GitHub token ends
+
+An organization can limit a token to 90 days (an owner of the organization can see and change this under *Settings > Personal access tokens > Set maximum lifetimes*; GitHub's own default for fine-grained tokens is 366 days). An ended token cannot be restored: make a new one.
+
+1. In GitHub make a new fine-grained token for this one repository with *Contents: Read and write*, and note its end date.
+2. Open **Configuration**, paste it in the token box, change *The token's end date* to the new date, leave the password box empty, **Save**. The access file of every team member is written again with the new token, so their sign-in keeps working; if one fails, the page says how many.
+3. If this device was locked when the token ended and the unlock fails: on the lock screen choose *Forgot password? Reset configuration*, then on the first-time page paste the new token and type your **existing** admin password. Nothing is lost.
+
+While the token has ended nobody can read or save private data, but the client page keeps working: it never uses the token. Put a reminder in your calendar for day 80, or type the end date in Configuration so the bell does it.
 
 ## Tips
 

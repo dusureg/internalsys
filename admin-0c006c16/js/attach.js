@@ -99,6 +99,7 @@ async function attPut(f) {
   const sealed = await sealBytes(session.master.key, f.bytes);
   if (sealed.length > ATT_MAX + 64) throw new Error(t('att.tooBig', { name: f.name, n: nf(Math.round(ATT_MAX / 1024)) }));
   await putFile(ATT_DIR + f.id + '.bin', sealed, 'Add file', { create: true });
+  audit({ area: 'invoices', act: 'upload', ref: f.id, title: f.name, note: ak('nt.aud.file') });
 }
 async function attGet(id) {
   if (!attOk(id)) throw new Error(t('att.missing'));

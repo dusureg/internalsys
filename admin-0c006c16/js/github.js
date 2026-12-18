@@ -25,14 +25,15 @@ function gh(path, o = {}) {
   const run = async () => {
     if (o.method && o.method !== 'GET' && !o.pat) await guardWrite(path);        // the role may not cover this file: stop before anything is sent
     const token = o.pat || (session && session.pat);
-    let res;
+    let res; const t0 = performance.now();
     try {
       res = await fetch(GH + path, {
         method: o.method || 'GET', cache: 'no-store',
         headers: Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token }, o.body ? { 'Content-Type': 'application/json' } : {}),
         body: o.body ? JSON.stringify(o.body) : undefined,
       });
-    } catch (_) { throw new Error(t('gh.network')); }
+    } catch (_) { netNote(0, false); throw new Error(t('gh.network')); }
+    if (!o.method || o.method === 'GET') netNote(performance.now() - t0, true);                      // how long a read took: two slow ones in a minute and the notification says the connection is poor
     let data = null; try { data = await res.json(); } catch (_) { /* empty body */ }
     if (!res.ok) { const err = new Error(ghError(res.status, data)); err.status = res.status; throw err; }
     return data;

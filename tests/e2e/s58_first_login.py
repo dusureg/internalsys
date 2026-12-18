@@ -88,10 +88,13 @@ def run(S):
     r.check('the administrator tab does the same', pg.evaluate('location.hash') == '#config')
     pg.goto(ADMIN_URL + '#config'); pg.wait_for_selector('#cfgPat')
     r.check('opening #config directly on a member device shows the setup form (was: the member form again)', pg.is_visible('#btnSaveCfg'))
+    keys_before = {k: mock.text(k) for k in mock.paths('data/private/keys/')}      # a new token for an existing system (an expired one was replaced): the members' envelopes hold the token
     pg.fill('#cfgPat', TOKEN); pg.fill('#cfgPw', PW1); pg.click('#btnSaveCfg')
     pg.wait_for_selector('.toast:has-text("Connected to abdo/portal")', timeout=30000)
     pg.wait_for_selector('#adminNav')
     r.check('member device: the administrator connects with the token and password', pg.evaluate(CFG) is not None)
+    wait_until(pg, lambda: any(mock.text(k) != v for k, v in keys_before.items()), 30, what='the members\' access files to be written again')
+    r.check('a new token on the first-time page also writes every member\'s access file again (they would keep the expired token otherwise)', len(keys_before) >= 1 and all(mock.text(k) != v for k, v in keys_before.items() if json.loads(v).get('env')), str(len(keys_before)))
     ctx.close()
 
     # ---- Arabic, 360 px phone
@@ -109,4 +112,6 @@ def run(S):
     r.check('Arabic: the message is in Arabic and still no sideways scroll', 'رمز' in pg.inner_text('form .msg') and pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), pg.inner_text('form .msg')[:120])
     ctx.close()
 
+    # the shared admin page still holds the settings it loaded before other devices wrote them: start it again (as a person would after using another device)
+    pg = S.admin; pg.reload(); pg.wait_for_selector('#lockPw'); unlock(pg, PW1); pg.wait_for_selector('#adminNav')
     S.errors[n0:] = [e for e in S.errors[n0:] if not (e[1] == 'error' and 'Failed to load resource' in e[2] and '401' in e[2])]       # the browser logs the refused wrong token (401): that is the case being tested
