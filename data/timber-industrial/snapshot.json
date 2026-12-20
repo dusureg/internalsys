@@ -1,0 +1,40 @@
+{
+  "format": "timber-industrial-export",
+  "formatVersion": 1,
+  "schemaVersion": 2,
+  "exportedAt": "2026-12-20T12:01:02.905Z",
+  "stores": {
+    "projects": [
+      {
+        "id": "PRJ-3036c6c64b",
+        "name": "Test4test",
+        "status": "planned",
+        "createdAt": "2026-12-17T12:11:48.716Z",
+        "updatedAt": "2026-12-17T12:11:48.716Z"
+      }
+    ],
+    "timberSpecies": [],
+    "plywood": [],
+    "industrialPanels": [],
+    "materials": [],
+    "layeredMaterials": [],
+    "sheetInventory": [],
+    "parts": [],
+    "cutLists": [
+      {
+        "id": "CUT-96448733ab",
+        "name": "Testa",
+        "projectId": "PRJ-3036c6c64b",
+        "status": "draft",
+        "createdAt": "2026-12-17T12:12:16.889Z",
+        "updatedAt": "2026-12-17T12:12:16.889Z"
+      }
+    ],
+    "cuttingLayouts": [],
+    "offcuts": [],
+    "suppliers": [],
+    "costRecords": [],
+    "projectVersions": [],
+    "calculations": []
+  }
+}
